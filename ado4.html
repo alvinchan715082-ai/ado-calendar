@@ -1,0 +1,2478 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ado 藍玫瑰・要項日曆生成器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+
+    :root {
+      --bg-obsidian: #050811;
+      --bg-midnight: #0a1020;
+      --bg-panel: #0d1528;
+      --bg-cell: #0b1222;
+      --border-glow: rgba(56, 189, 248, 0.22);
+      --ado-blue: #2563eb;
+      --ado-cyan: #38bdf8;
+      --ado-deep: #1e3a8a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      background-color: var(--bg-obsidian);
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(29, 78, 216, 0.22), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.14), transparent 34%),
+        radial-gradient(circle at 50% 100%, rgba(30, 58, 138, 0.18), transparent 45%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Custom sleek scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #070c18;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e3a8a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3b82f6;
+    }
+
+    .glass-panel {
+      background: linear-gradient(160deg, rgba(13, 21, 40, 0.94), rgba(7, 12, 24, 0.97));
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(147, 197, 253, 0.08);
+    }
+
+    .ado-glow-btn {
+      background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0284c7 100%);
+      box-shadow: 0 4px 18px rgba(37, 99, 235, 0.42);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .ado-glow-btn:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 6px 24px rgba(56, 189, 248, 0.48);
+    }
+    .ado-glow-btn:active {
+      transform: scale(0.98);
+    }
+
+    .calendar-shell {
+      position: relative;
+      background: linear-gradient(180deg, #091022 0%, #050812 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(37, 99, 235, 0.15);
+      overflow: hidden;
+    }
+
+    .calendar-bg-layer {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .calendar-bg-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(5, 8, 17, 0.52) 0%, rgba(5, 8, 17, 0.68) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .calendar-content-layer {
+      position: relative;
+      z-index: 2;
+    }
+
+    .day-cell {
+      min-height: 112px;
+      background: rgba(10, 17, 34, 0.78);
+      border: 1px solid rgba(51, 65, 85, 0.48);
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .day-cell:hover {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(15, 27, 54, 0.88);
+    }
+    .day-cell.other-month {
+      background: rgba(6, 10, 20, 0.55);
+      opacity: 0.48;
+    }
+    .day-cell.is-today {
+      border-color: #38bdf8;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.55), 0 0 18px rgba(56, 189, 248, 0.15);
+      background: rgba(14, 30, 62, 0.86);
+    }
+
+    /* Event Pill Category Styles */
+    .cat-exam {
+      background: rgba(220, 38, 38, 0.24);
+      border-left: 3px solid #ef4444;
+      color: #fecaca;
+    }
+    .cat-exam:hover {
+      background: rgba(220, 38, 38, 0.38);
+    }
+    .cat-quiz {
+      background: rgba(234, 88, 12, 0.24);
+      border-left: 3px solid #f97316;
+      color: #fed7aa;
+    }
+    .cat-quiz:hover {
+      background: rgba(234, 88, 12, 0.38);
+    }
+    .cat-assignment {
+      background: rgba(37, 99, 235, 0.26);
+      border-left: 3px solid #3b82f6;
+      color: #bfdbfe;
+    }
+    .cat-assignment:hover {
+      background: rgba(37, 99, 235, 0.42);
+    }
+    .cat-general {
+      background: rgba(16, 185, 129, 0.22);
+      border-left: 3px solid #10b981;
+      color: #a7f3d0;
+    }
+    .cat-general:hover {
+      background: rgba(16, 185, 129, 0.36);
+    }
+
+    /* Export Clean Mode (hides interactive chrome during PNG capture) */
+    .exporting-mode .no-export {
+      display: none !important;
+    }
+    .exporting-mode .day-cell {
+      background: rgba(9, 15, 30, 0.84) !important;
+    }
+
+    /* Range Slider Styling */
+    input[type="range"] {
+      accent-color: #38bdf8;
+    }
+
+    /* Responsive tweaks for tablets / narrow viewports */
+    @media (max-width: 768px) {
+      .day-cell {
+        min-height: 82px;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-600 selection:text-white">
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-30 border-b border-sky-500/20 bg-[#050811]/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <!-- Mini Blue Rose Emblem -->
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-400/35 bg-gradient-to-br from-blue-950 to-slate-950 shadow-lg shadow-blue-900/40">
+          <svg viewBox="0 0 64 64" class="h-7 w-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M32 54V34" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M32 45C26 44 23 40 22 36C27 36 31 39 32 45Z" fill="#0ea5e9" fill-opacity="0.7"/>
+            <path d="M32 41C38 40 41 36 42 32C37 32 33 35 32 41Z" fill="#2563eb" fill-opacity="0.8"/>
+            <path d="M32 10C22 10 15 17 16 26C17 33 24 37 32 37C40 37 47 33 48 26C49 17 42 10 32 10Z" fill="#1d4ed8"/>
+            <path d="M32 13C25 13 20 18 21 25C22 30 26 33 32 33C38 33 42 30 43 25C44 18 39 13 32 13Z" fill="#3b82f6"/>
+            <path d="M32 16C28 16 25 19 26 23C27 26 29 28 32 28C35 28 37 26 38 23C39 19 36 16 32 16Z" fill="#38bdf8"/>
+            <path d="M30 20C32 18 35 19 35 22C35 24 32 25 30 24" stroke="#e0f2fe" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">
+            Ado 要項日曆生成器
+          </h1>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <span id="storageStatusBadge" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+              本地已自動儲存
+            </span>
+            <span id="cloudStatusBadge" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-[11px] font-medium text-slate-400">
+              ☁️ 雲端未連接
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Action Toolbar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnCloudSync" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-950/60 px-3 py-2 text-xs font-medium text-sky-200 transition hover:border-sky-400/70 hover:bg-sky-900/60">
+          <span>☁️</span>
+          <span>雲端同步</span>
+        </button>
+        <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-white">
+          <span>💾</span>
+          <span class="hidden sm:inline">匯出 JSON</span>
+          <span class="sm:hidden">匯出</span>
+        </button>
+        <button id="btnImportJson" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-white">
+          <span>📂</span>
+          <span class="hidden sm:inline">匯入 JSON</span>
+          <span class="sm:hidden">匯入</span>
+        </button>
+        <input id="inputImportJson" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btnDownloadHtml" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/35 bg-indigo-950/70 px-3 py-2 text-xs font-medium text-indigo-200 transition hover:border-indigo-400 hover:bg-indigo-900/70" title="下載完整單一 .html 檔案到電腦或 iPad">
+          <span>⬇️</span>
+          <span class="hidden md:inline">下載單一 .html</span>
+          <span class="md:hidden">.html</span>
+        </button>
+        <button id="btnExportPng" type="button" class="ado-glow-btn inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-white">
+          <span>📸</span>
+          <span>匯出日曆圖片 (PNG)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Responsive Workspace -->
+  <main class="mx-auto grid max-w-[1600px] grid-cols-1 gap-5 px-4 py-5 lg:grid-cols-12">
+    <!-- Left Control Sidebar (Paste & Parse + Ado Theme Settings) -->
+    <aside class="flex flex-col gap-5 lg:col-span-4 xl:col-span-3">
+      <!-- Section 1: Paste & Parse -->
+      <section class="glass-panel rounded-2xl p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="flex items-center gap-2 text-sm font-bold text-sky-300">
+            <span class="flex h-6 w-6 items-center justify-center rounded-md bg-blue-600/30 text-xs">⚡</span>
+            一鍵貼上自動解析
+          </h2>
+          <button id="btnLoadSample" type="button" class="rounded-md border border-sky-500/30 bg-sky-950/50 px-2 py-1 text-[11px] font-medium text-sky-300 transition hover:bg-sky-900/60">
+            載入範例文字
+          </button>
+        </div>
+
+        <p class="mb-2 text-xs leading-relaxed text-slate-400">
+          貼上 Moodle 通知、電郵或課程大綱（支援 <code class="rounded bg-slate-800 px-1 text-sky-300">2026-12-10</code>、<code class="rounded bg-slate-800 px-1 text-sky-300">12/10</code>、<code class="rounded bg-slate-800 px-1 text-sky-300">Dec 10</code>、<code class="rounded bg-slate-800 px-1 text-sky-300">12月10日</code> 等）。
+        </p>
+
+        <div class="mb-2.5 grid grid-cols-2 gap-1.5 rounded-xl border border-slate-700/80 bg-[#060a14] p-1" role="group" aria-label="解析模式">
+          <button type="button" id="btnModeSingle" class="parse-mode-btn rounded-lg bg-blue-600/40 px-2 py-1.5 text-[11px] font-semibold text-white transition">
+            單一事項（整格 = 1 項）
+          </button>
+          <button type="button" id="btnModeBatch" class="parse-mode-btn rounded-lg px-2 py-1.5 text-[11px] font-medium text-slate-400 transition hover:text-slate-200">
+            多行批次（課程大綱）
+          </button>
+        </div>
+
+        <textarea
+          id="pasteInput"
+          rows="7"
+          placeholder="例如：&#10;2026-12-04 14:30 COMP2011 Midterm Exam&#10;Dec 10 Assignment 2 呈交截止 23:59&#10;12月15日 英文口試 Quiz&#10;18 Dec 2026 團隊專題討論"
+          class="w-full resize-y rounded-xl border border-slate-700/80 bg-[#060a14] p-3 text-xs leading-relaxed text-slate-100 placeholder-slate-500 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-500/25"
+        ></textarea>
+
+        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <label class="flex items-center gap-1.5">
+            <span>無年份預設：</span>
+            <select id="defaultYearSelect" class="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-sky-200 outline-none focus:border-sky-400">
+              <option value="2025">2025年</option>
+              <option value="2026" selected>2026年</option>
+              <option value="2027">2027年</option>
+              <option value="2028">2028年</option>
+            </select>
+          </label>
+          <button id="btnClearPaste" type="button" class="text-[11px] text-slate-400 transition hover:text-rose-300">
+            清空輸入框
+          </button>
+        </div>
+
+        <button id="btnParseAdd" type="button" class="ado-glow-btn mt-3 flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-white">
+          <span>✨</span>
+          <span>自動解析並加入日曆</span>
+        </button>
+
+        <!-- Unresolved Lines Box (Never invents dates!) -->
+        <div id="unresolvedContainer" class="mt-4 hidden rounded-xl border border-amber-500/40 bg-amber-950/25 p-3">
+          <div class="mb-2 flex items-center justify-between">
+            <h3 class="text-xs font-bold text-amber-300">
+              ⚠️ 識別唔到日期（請手動補填）
+            </h3>
+            <button id="btnDismissAllUnresolved" type="button" class="text-[11px] text-amber-400/80 hover:text-amber-200">
+              全部忽略
+            </button>
+          </div>
+          <p class="mb-2.5 text-[11px] text-amber-200/75">
+            以下項目未偵測到有效日期，系統不會亂作日期，請選擇日期後加入：
+          </p>
+          <div id="unresolvedList" class="flex max-h-60 flex-col gap-2 overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+
+      <!-- Section 2: Ado Theme & Custom Image -->
+      <section class="glass-panel rounded-2xl p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="flex items-center gap-2 text-sm font-bold text-sky-300">
+            <span class="flex h-6 w-6 items-center justify-center rounded-md bg-blue-600/30 text-xs">🌹</span>
+            Ado 主題與自訂圖片
+          </h2>
+          <button id="btnResetImage" type="button" class="text-[11px] text-slate-400 transition hover:text-sky-300">
+            還原藍玫瑰
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <!-- Upload Button -->
+          <label for="inputUploadImage" class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-sky-400/45 bg-blue-950/30 px-3 py-2.5 text-xs font-semibold text-sky-200 transition hover:border-sky-400 hover:bg-blue-900/40">
+            <span>🖼️</span>
+            <span>更換自訂圖片 (Upload Image)</span>
+          </label>
+          <input id="inputUploadImage" type="file" accept="image/*" class="hidden" />
+
+          <!-- Display Position Selector -->
+          <div>
+            <span class="mb-1.5 block text-xs font-medium text-slate-300">顯示位置</span>
+            <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="圖片顯示位置">
+              <button type="button" data-img-pos="banner" class="img-pos-btn rounded-lg border border-slate-700 bg-slate-900/80 px-2 py-2 text-[11px] font-medium text-slate-300 transition hover:border-sky-400">
+                頂部 Banner
+              </button>
+              <button type="button" data-img-pos="corner" class="img-pos-btn rounded-lg border border-slate-700 bg-slate-900/80 px-2 py-2 text-[11px] font-medium text-slate-300 transition hover:border-sky-400">
+                角落立繪
+              </button>
+              <button type="button" data-img-pos="background" class="img-pos-btn rounded-lg border border-slate-700 bg-slate-900/80 px-2 py-2 text-[11px] font-medium text-slate-300 transition hover:border-sky-400">
+                半透明背景
+              </button>
+            </div>
+          </div>
+
+          <!-- Opacity Slider -->
+          <div>
+            <div class="mb-1 flex items-center justify-between text-xs">
+              <span class="text-slate-300">圖片透明度 (Opacity)</span>
+              <span id="opacityValueLabel" class="font-mono font-semibold text-sky-300">85%</span>
+            </div>
+            <input id="opacitySlider" type="range" min="10" max="100" value="85" class="w-full cursor-pointer" />
+          </div>
+
+          <!-- Custom Calendar Subtitle / Tagline -->
+          <div>
+            <label for="calendarTitleInput" class="mb-1 block text-xs text-slate-300">日曆自訂標題</label>
+            <input
+              id="calendarTitleInput"
+              type="text"
+              value="ADO BLUE ROSE SCHEDULE"
+              placeholder="輸入日曆標題..."
+              class="w-full rounded-lg border border-slate-700 bg-[#060a14] px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-400"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Legend & Quick Stats -->
+      <section class="glass-panel rounded-2xl p-4">
+        <div class="mb-2.5 flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">分類篩選與統計</h2>
+          <button id="btnClearAllEvents" type="button" class="text-[11px] text-slate-500 transition hover:text-rose-400">
+            清空所有事項
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button type="button" data-filter="exam" class="cat-filter-btn flex items-center justify-between rounded-lg border border-red-500/30 bg-red-950/30 px-2.5 py-2 text-red-200 transition hover:border-red-400">
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>考試 Exam</span>
+            <span id="countExam" class="font-mono font-bold">0</span>
+          </button>
+          <button type="button" data-filter="quiz" class="cat-filter-btn flex items-center justify-between rounded-lg border border-orange-500/30 bg-orange-950/30 px-2.5 py-2 text-orange-200 transition hover:border-orange-400">
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-orange-500"></span>測驗 Quiz</span>
+            <span id="countQuiz" class="font-mono font-bold">0</span>
+          </button>
+          <button type="button" data-filter="assignment" class="cat-filter-btn flex items-center justify-between rounded-lg border border-blue-500/30 bg-blue-950/30 px-2.5 py-2 text-blue-200 transition hover:border-blue-400">
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span>功課 HW</span>
+            <span id="countAssignment" class="font-mono font-bold">0</span>
+          </button>
+          <button type="button" data-filter="general" class="cat-filter-btn flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-2.5 py-2 text-emerald-200 transition hover:border-emerald-400">
+            <span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>一般事項</span>
+            <span id="countGeneral" class="font-mono font-bold">0</span>
+          </button>
+        </div>
+        <div id="activeFilterNotice" class="mt-2 hidden items-center justify-between rounded-lg bg-sky-950/60 px-2.5 py-1.5 text-[11px] text-sky-300">
+          <span id="activeFilterText">只顯示特定分類</span>
+          <button id="btnResetFilter" type="button" class="font-semibold underline hover:text-white">顯示全部</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Main Calendar Area -->
+    <section class="lg:col-span-8 xl:col-span-9">
+      <!-- Calendar Navigation Bar (outside export card or marked no-export) -->
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="btnPrevMonth" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/90 text-slate-200 transition hover:border-sky-400 hover:text-white" aria-label="上個月">
+            ‹
+          </button>
+          <button id="btnToday" type="button" class="rounded-xl border border-sky-500/35 bg-sky-950/50 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:border-sky-400 hover:bg-sky-900/60">
+            跳返今日
+          </button>
+          <button id="btnNextMonth" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/90 text-slate-200 transition hover:border-sky-400 hover:text-white" aria-label="下個月">
+            ›
+          </button>
+          <span id="navMonthReadout" class="ml-1 text-base font-bold text-white sm:text-lg">2026年 12月</span>
+        </div>
+
+        <button id="btnAddManualEvent" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-blue-950/70 px-3.5 py-2 text-xs font-semibold text-sky-100 transition hover:border-sky-400 hover:bg-blue-900/70">
+          <span>＋</span>
+          <span>手動新增要項</span>
+        </button>
+      </div>
+
+      <!-- EXPORTABLE CALENDAR CARD -->
+      <div id="calendarExportArea" class="calendar-shell rounded-2xl">
+        <!-- Full Background Image Layer (visible only in 'background' mode) -->
+        <div id="bgImageLayer" class="calendar-bg-layer hidden"></div>
+        <div id="bgImageScrim" class="calendar-bg-scrim hidden"></div>
+
+        <div class="calendar-content-layer p-4 sm:p-6">
+          <!-- Mode 1: Top Banner Showcase -->
+          <div id="bannerShowcase" class="relative mb-5 overflow-hidden rounded-xl border border-sky-400/25 bg-gradient-to-r from-[#081229] via-[#0c1d45] to-[#050814]">
+            <div id="bannerMediaWrap" class="relative flex h-36 w-full items-center justify-between overflow-hidden sm:h-44">
+              <!-- Custom uploaded banner image -->
+              <img id="bannerCustomImg" alt="Ado 自訂橫幅圖片" class="hidden h-full w-full object-cover" />
+              <!-- Gradient readability overlay for custom image -->
+              <div id="bannerImgOverlay" class="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#050811]/90 via-[#050811]/45 to-transparent"></div>
+
+              <!-- Default Blue Rose SVG Art -->
+              <div id="bannerDefaultSvg" class="pointer-events-none absolute inset-0 flex items-center justify-end overflow-hidden pr-4 sm:pr-10">
+                <svg viewBox="0 0 260 180" class="h-44 w-auto opacity-95 drop-shadow-[0_0_24px_rgba(56,189,248,0.45)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <defs>
+                    <radialGradient id="roseGlow" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+                      <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="petalMain" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#60a5fa"/>
+                      <stop offset="50%" stop-color="#2563eb"/>
+                      <stop offset="100%" stop-color="#172554"/>
+                    </linearGradient>
+                    <linearGradient id="petalBright" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#bae6fd"/>
+                      <stop offset="60%" stop-color="#38bdf8"/>
+                      <stop offset="100%" stop-color="#1d4ed8"/>
+                    </linearGradient>
+                  </defs>
+                  <circle cx="168" cy="86" r="76" fill="url(#roseGlow)"/>
+                  <!-- Stem & Thorns -->
+                  <path d="M168 122 C164 146, 150 162, 134 176" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M159 144 C140 138, 128 126, 122 114 C138 114, 152 124, 159 144Z" fill="#0284c7" fill-opacity="0.65"/>
+                  <path d="M163 136 C182 132, 196 122, 204 108 C188 108, 173 118, 163 136Z" fill="#1d4ed8" fill-opacity="0.75"/>
+                  <!-- Outer Rose Petals -->
+                  <path d="M168 24 C130 24, 108 52, 114 86 C119 112, 142 126, 168 126 C194 126, 217 112, 222 86 C228 52, 206 24, 168 24Z" fill="url(#petalMain)"/>
+                  <path d="M126 52 C110 66, 110 96, 134 114 C126 94, 130 70, 146 54Z" fill="#1e40af" fill-opacity="0.85"/>
+                  <path d="M210 52 C226 66, 226 96, 202 114 C210 94, 206 70, 190 54Z" fill="#1e3a8a" fill-opacity="0.85"/>
+                  <!-- Middle Rose Petals -->
+                  <path d="M168 38 C142 38, 128 58, 132 82 C136 100, 150 110, 168 110 C186 110, 200 100, 204 82 C208 58, 194 38, 168 38Z" fill="url(#petalBright)"/>
+                  <!-- Inner Swirl -->
+                  <path d="M168 50 C152 50, 144 62, 147 76 C150 88, 159 94, 168 94 C177 94, 186 88, 189 76 C192 62, 184 50, 168 50Z" fill="#1d4ed8"/>
+                  <path d="M160 66 C166 58, 178 60, 178 70 C178 79, 168 83, 160 79 C155 76, 154 68, 162 64" stroke="#e0f2fe" stroke-width="2.6" stroke-linecap="round"/>
+                  <!-- Sparkles -->
+                  <circle cx="102" cy="40" r="2.2" fill="#7dd3fc"/>
+                  <circle cx="228" cy="44" r="1.8" fill="#38bdf8"/>
+                  <circle cx="218" cy="140" r="2" fill="#93c5fd"/>
+                  <path d="M90 88 L93 95 L100 98 L93 101 L90 108 L87 101 L80 98 L87 95 Z" fill="#bae6fd" fill-opacity="0.8"/>
+                </svg>
+              </div>
+
+              <!-- Banner Text Overlay -->
+              <div class="relative z-10 flex flex-col justify-center px-5 py-4 sm:px-7">
+                <span id="bannerCustomTitle" class="mb-1 text-[11px] font-bold uppercase tracking-[0.22em] text-sky-300">
+                  ADO BLUE ROSE SCHEDULE
+                </span>
+                <div class="flex items-baseline gap-3">
+                  <h2 id="calendarBigMonth" class="text-3xl font-black tracking-tight text-white sm:text-4xl">
+                    2026年 12月
+                  </h2>
+                  <span id="calendarMonthEn" class="text-sm font-semibold uppercase tracking-widest text-sky-400/90 sm:text-base">
+                    DECEMBER
+                  </span>
+                </div>
+                <div class="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+                  <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-red-500"></span>考試</span>
+                  <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-orange-500"></span>測驗</span>
+                  <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-blue-500"></span>功課</span>
+                  <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>一般</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mode 2 & 3 Header (when image is in Corner or Background mode) -->
+          <div id="compactHeader" class="mb-4 hidden items-center justify-between gap-4 border-b border-sky-500/20 pb-4">
+            <div>
+              <span id="compactCustomTitle" class="mb-1 block text-[11px] font-bold uppercase tracking-[0.22em] text-sky-300">
+                ADO BLUE ROSE SCHEDULE
+              </span>
+              <div class="flex items-baseline gap-3">
+                <h2 id="compactBigMonth" class="text-2xl font-black tracking-tight text-white sm:text-3xl">
+                  2026年 12月
+                </h2>
+                <span id="compactMonthEn" class="text-sm font-semibold uppercase tracking-widest text-sky-400/90">
+                  DECEMBER
+                </span>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-red-500"></span>考試</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-orange-500"></span>測驗</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-blue-500"></span>功課</span>
+                <span class="inline-flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>一般</span>
+              </div>
+            </div>
+
+            <!-- Corner Standee Portrait Box (shown in 'corner' mode) -->
+            <div id="cornerShowcase" class="relative hidden h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-sky-400/40 bg-gradient-to-br from-blue-950 to-slate-950 shadow-lg shadow-blue-900/50 sm:h-28 sm:w-28">
+              <img id="cornerCustomImg" alt="Ado 角落立繪" class="hidden h-full w-full object-cover" />
+              <div id="cornerDefaultSvg" class="flex h-full w-full items-center justify-center p-2">
+                <svg viewBox="0 0 64 64" class="h-full w-full drop-shadow-[0_0_10px_rgba(56,189,248,0.5)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M32 56V35" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M32 46C25 45 21 40 20 35C26 35 31 39 32 46Z" fill="#0ea5e9" fill-opacity="0.75"/>
+                  <path d="M32 42C39 41 43 36 44 31C38 31 33 35 32 42Z" fill="#2563eb" fill-opacity="0.85"/>
+                  <path d="M32 9C21 9 14 17 15 26C16 34 23 38 32 38C41 38 48 34 49 26C50 17 43 9 32 9Z" fill="#1d4ed8"/>
+                  <path d="M32 13C24 13 19 19 20 26C21 31 26 34 32 34C38 34 43 31 44 26C45 19 40 13 32 13Z" fill="#3b82f6"/>
+                  <path d="M32 17C27 17 24 20 25 24C26 27 29 29 32 29C35 29 38 27 39 24C40 20 37 17 32 17Z" fill="#38bdf8"/>
+                  <path d="M29 21C32 19 35 20 35 23C35 25 32 26 30 25" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weekday Headers -->
+          <div class="mb-1.5 grid grid-cols-7 gap-1.5 text-center text-xs font-bold tracking-wider">
+            <div class="rounded-lg bg-slate-900/80 py-2 text-rose-400">日 SUN</div>
+            <div class="rounded-lg bg-slate-900/80 py-2 text-slate-300">一 MON</div>
+            <div class="rounded-lg bg-slate-900/80 py-2 text-slate-300">二 TUE</div>
+            <div class="rounded-lg bg-slate-900/80 py-2 text-slate-300">三 WED</div>
+            <div class="rounded-lg bg-slate-900/80 py-2 text-slate-300">四 THU</div>
+            <div class="rounded-lg bg-slate-900/80 py-2 text-slate-300">五 FRI</div>
+            <div class="rounded-lg bg-slate-900/80 py-2 text-sky-400">六 SAT</div>
+          </div>
+
+          <!-- Calendar Grid -->
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+          <!-- Subtle Footer Watermark -->
+          <div class="mt-4 flex items-center justify-between text-[10px] tracking-wider text-slate-500">
+            <span id="calendarFooterCount">本月共 0 項要項</span>
+            <span>ADO BLUE ROSE CALENDAR</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Event Add / Edit Modal -->
+  <div id="eventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-5">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 id="eventModalTitle" class="text-base font-bold text-white">編輯要項</h3>
+        <button id="btnCloseEventModal" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="關閉">✕</button>
+      </div>
+      <form id="eventForm" class="flex flex-col gap-3.5">
+        <input id="editEventId" type="hidden" />
+        <div>
+          <label for="editEventTitle" class="mb-1 block text-xs font-medium text-slate-300">要項名稱</label>
+          <input id="editEventTitle" type="text" required placeholder="例如：COMP2011 Midterm Exam" class="w-full rounded-xl border border-slate-700 bg-[#060a14] px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="editEventDate" class="mb-1 block text-xs font-medium text-slate-300">日期</label>
+            <input id="editEventDate" type="date" required class="w-full rounded-xl border border-slate-700 bg-[#060a14] px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+          </div>
+          <div>
+            <label for="editEventTime" class="mb-1 block text-xs font-medium text-slate-300">時間（選填）</label>
+            <input id="editEventTime" type="text" placeholder="例如 14:30 或 23:59" class="w-full rounded-xl border border-slate-700 bg-[#060a14] px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+          </div>
+        </div>
+        <div>
+          <label for="editEventCategory" class="mb-1 block text-xs font-medium text-slate-300">顏色分類標籤</label>
+          <select id="editEventCategory" class="w-full rounded-xl border border-slate-700 bg-[#060a14] px-3 py-2 text-sm text-white outline-none focus:border-sky-400">
+            <option value="exam">🔴 考試 / Exam</option>
+            <option value="quiz">🟠 測驗 / Quiz</option>
+            <option value="assignment">🔵 功課 / Assignment</option>
+            <option value="general">🟢 一般事項</option>
+          </select>
+        </div>
+        <div>
+          <label for="editEventNote" class="mb-1 block text-xs font-medium text-slate-300">備註（選填）</label>
+          <textarea id="editEventNote" rows="2" placeholder="課室地點、考試範圍或提交連結備註..." class="w-full rounded-xl border border-slate-700 bg-[#060a14] px-3 py-2 text-xs text-white outline-none focus:border-sky-400"></textarea>
+        </div>
+        <div class="mt-2 flex items-center justify-between gap-2">
+          <button id="btnDeleteEvent" type="button" class="hidden rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-900/70">
+            刪除事項
+          </button>
+          <div class="ml-auto flex items-center gap-2">
+            <button id="btnCancelEventModal" type="button" class="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800">
+              取消
+            </button>
+            <button type="submit" class="ado-glow-btn rounded-xl px-5 py-2 text-xs font-bold text-white">
+              儲存變更
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Cloud Sync Modal (GitHub Gist Online Backup & Cross-Device Sync) -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-lg rounded-2xl p-5">
+      <div class="mb-3 flex items-center justify-between">
+        <h3 class="flex items-center gap-2 text-base font-bold text-sky-300">
+          <span>☁️</span> 線上雲端同步設定（GitHub Gist）
+        </h3>
+        <button id="btnCloseCloudModal" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="mb-4 rounded-xl border border-sky-500/25 bg-sky-950/30 p-3 text-xs leading-relaxed text-slate-300">
+        <p class="mb-1.5 font-semibold text-sky-200">本地儲存 vs 線上雲端同步說明：</p>
+        <p>• <strong>預設本地儲存（localStorage + IndexedDB 備援）</strong>：資料即時保存喺你呢部裝置嘅瀏覽器內，關閉網頁唔會遺失，完全穩定離線可用。</p>
+        <p class="mt-1">• <strong>線上雲端同步（選用）</strong>：若你想將資料存上雲端並喺電腦與 iPad 自動同步，只需輸入你嘅免費 <span class="text-sky-300">GitHub Personal Access Token（勾選 gist 權限）</span>，系統會將資料安全存入你嘅私人 Secret Gist。</p>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <div>
+          <label for="cloudTokenInput" class="mb-1 block text-xs font-medium text-slate-300">GitHub Token（只需 gist 權限）</label>
+          <input id="cloudTokenInput" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full rounded-xl border border-slate-700 bg-[#060a14] px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label for="cloudGistIdInput" class="mb-1 block text-xs font-medium text-slate-300">Gist ID（首次上傳會自動建立；另一部裝置貼上同一個 ID 即可同步）</label>
+          <input id="cloudGistIdInput" type="text" placeholder="留空會自動建立全新私人雲端備份..." class="w-full rounded-xl border border-slate-700 bg-[#060a14] px-3 py-2 font-mono text-xs text-sky-200 outline-none focus:border-sky-400" />
+        </div>
+        <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+          <input id="cloudAutoSyncCheckbox" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-900 accent-sky-400" />
+          <span>每次新增／修改要項後自動上傳至雲端</span>
+        </label>
+
+        <div id="cloudSyncLog" class="hidden rounded-lg border border-slate-700 bg-slate-950/80 px-3 py-2 text-[11px] text-slate-300"></div>
+
+        <div class="mt-2 flex flex-wrap items-center justify-end gap-2">
+          <button id="btnCloudSaveSettings" type="button" class="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-sky-400">
+            儲存設定
+          </button>
+          <button id="btnCloudPull" type="button" class="rounded-xl border border-sky-500/40 bg-sky-950/60 px-3.5 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-900/70">
+            ⬇️ 從雲端還原
+          </button>
+          <button id="btnCloudPush" type="button" class="ado-glow-btn rounded-xl px-4 py-2 text-xs font-bold text-white">
+            ⬆️ 立即上傳雲端
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Replaces window.confirm for Sandbox Safety) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="glass-panel w-full max-w-sm rounded-2xl p-5">
+      <h3 id="confirmModalTitle" class="mb-2 text-base font-bold text-white">確認操作</h3>
+      <p id="confirmModalMessage" class="mb-5 text-xs leading-relaxed text-slate-300"></p>
+      <div class="flex justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800">
+          取消
+        </button>
+        <button id="btnConfirmOk" type="button" class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500">
+          確定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div id="toastContainer" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & STATE
+      // =========================================================================
+      const STORAGE_KEY_EVENTS = 'ado_calendar_events_v2';
+      const STORAGE_KEY_SETTINGS = 'ado_calendar_settings_v2';
+      const STORAGE_KEY_IMAGE = 'ado_calendar_image_v2';
+      const STORAGE_KEY_CLOUD = 'ado_calendar_cloud_v2';
+      const IDB_NAME = 'AdoCalendarStableDB';
+      const IDB_STORE = 'kv';
+
+      const MONTH_NAMES_EN = [
+        'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+        'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'
+      ];
+
+      const CATEGORY_META = {
+        exam: { label: '考試 / Exam', color: '#ef4444', bg: 'rgba(220,38,38,0.28)', text: '#fecaca', cls: 'cat-exam' },
+        quiz: { label: '測驗 / Quiz', color: '#f97316', bg: 'rgba(234,88,12,0.28)', text: '#fed7aa', cls: 'cat-quiz' },
+        assignment: { label: '功課 / Assignment', color: '#3b82f6', bg: 'rgba(37,99,235,0.30)', text: '#bfdbfe', cls: 'cat-assignment' },
+        general: { label: '一般事項', color: '#10b981', bg: 'rgba(16,185,129,0.24)', text: '#a7f3d0', cls: 'cat-general' }
+      };
+
+      const now = new Date();
+      const state = {
+        viewYear: now.getFullYear(),
+        viewMonth: now.getMonth(), // 0-11
+        events: [],
+        settings: {
+          imagePosition: 'banner', // 'banner' | 'corner' | 'background'
+          imageOpacity: 85,
+          calendarTitle: 'ADO BLUE ROSE SCHEDULE'
+        },
+        customImageBase64: null,
+        unresolvedItems: [],
+        parseMode: 'single', // 'single' | 'batch'
+        activeCategoryFilter: null,
+        cloud: {
+          token: '',
+          gistId: '',
+          autoSync: false,
+          lastSyncAt: null
+        }
+      };
+
+      let confirmCallback = null;
+      let autoSyncTimer = null;
+
+      // =========================================================================
+      // 2. RESILIENT STORAGE LAYER (localStorage + IndexedDB fallback)
+      // =========================================================================
+      function safeLocalGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function safeLocalSet(key, value) {
+        try {
+          window.localStorage.setItem(key, value);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function safeLocalRemove(key) {
+        try {
+          window.localStorage.removeItem(key);
+        } catch (err) {
+          // ignore
+        }
+      }
+
+      function openIDB() {
+        return new Promise((resolve, reject) => {
+          try {
+            if (!window.indexedDB) {
+              reject(new Error('IndexedDB unavailable'));
+              return;
+            }
+            const req = window.indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      async function idbSet(key, value) {
+        try {
+          const db = await openIDB();
+          return new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).put(value, key);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        } catch (err) {
+          return false;
+        }
+      }
+
+      async function idbGet(key) {
+        try {
+          const db = await openIDB();
+          return new Promise((resolve) => {
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const req = tx.objectStore(IDB_STORE).get(key);
+            req.onsuccess = () => resolve(req.result ?? null);
+            req.onerror = () => resolve(null);
+          });
+        } catch (err) {
+          return null;
+        }
+      }
+
+      async function saveAllState(triggerCloud = true) {
+        const eventsJson = JSON.stringify(state.events);
+        const settingsJson = JSON.stringify(state.settings);
+        const cloudJson = JSON.stringify(state.cloud);
+
+        const okEvents = safeLocalSet(STORAGE_KEY_EVENTS, eventsJson);
+        const okSettings = safeLocalSet(STORAGE_KEY_SETTINGS, settingsJson);
+        safeLocalSet(STORAGE_KEY_CLOUD, cloudJson);
+
+        let okImage = true;
+        if (state.customImageBase64) {
+          okImage = safeLocalSet(STORAGE_KEY_IMAGE, state.customImageBase64);
+          if (!okImage) {
+            // Fallback cleanly to IndexedDB if image exceeds localStorage quota
+            await idbSet(STORAGE_KEY_IMAGE, state.customImageBase64);
+          } else {
+            await idbSet(STORAGE_KEY_IMAGE, state.customImageBase64);
+          }
+        } else {
+          safeLocalRemove(STORAGE_KEY_IMAGE);
+          await idbSet(STORAGE_KEY_IMAGE, null);
+        }
+
+        // Mirror events/settings to IndexedDB for extra durability
+        await idbSet(STORAGE_KEY_EVENTS, state.events);
+        await idbSet(STORAGE_KEY_SETTINGS, state.settings);
+
+        const badge = document.getElementById('storageStatusBadge');
+        if (okEvents && okSettings) {
+          badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>本地已自動儲存';
+        } else {
+          badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span>已啟用 IndexedDB 安全儲存';
+        }
+
+        if (triggerCloud && state.cloud.autoSync && state.cloud.token) {
+          clearTimeout(autoSyncTimer);
+          autoSyncTimer = setTimeout(() => {
+            pushToCloud(true);
+          }, 1200);
+        }
+      }
+
+      async function loadAllState() {
+        try {
+          const rawEvents = safeLocalGet(STORAGE_KEY_EVENTS);
+          if (rawEvents) {
+            const parsed = JSON.parse(rawEvents);
+            if (Array.isArray(parsed)) state.events = parsed;
+          } else {
+            const idbEvents = await idbGet(STORAGE_KEY_EVENTS);
+            if (Array.isArray(idbEvents)) state.events = idbEvents;
+          }
+        } catch (err) {
+          state.events = [];
+        }
+
+        try {
+          const rawSettings = safeLocalGet(STORAGE_KEY_SETTINGS);
+          if (rawSettings) {
+            Object.assign(state.settings, JSON.parse(rawSettings));
+          } else {
+            const idbSettings = await idbGet(STORAGE_KEY_SETTINGS);
+            if (idbSettings && typeof idbSettings === 'object') {
+              Object.assign(state.settings, idbSettings);
+            }
+          }
+        } catch (err) {
+          // keep defaults
+        }
+
+        try {
+          const rawImg = safeLocalGet(STORAGE_KEY_IMAGE);
+          if (rawImg && rawImg.startsWith('data:image/')) {
+            state.customImageBase64 = rawImg;
+          } else {
+            const idbImg = await idbGet(STORAGE_KEY_IMAGE);
+            if (typeof idbImg === 'string' && idbImg.startsWith('data:image/')) {
+              state.customImageBase64 = idbImg;
+            }
+          }
+        } catch (err) {
+          state.customImageBase64 = null;
+        }
+
+        try {
+          const rawCloud = safeLocalGet(STORAGE_KEY_CLOUD);
+          if (rawCloud) {
+            Object.assign(state.cloud, JSON.parse(rawCloud));
+          }
+        } catch (err) {
+          // keep defaults
+        }
+
+        // Seed 3 helpful demo items ONLY on first-ever visit when completely empty
+        // so the user immediately sees how colors & calendar look, without faking history
+        const hasVisited = safeLocalGet('ado_calendar_initialized_v2');
+        if (!hasVisited && state.events.length === 0) {
+          const y = state.viewYear;
+          const m = state.viewMonth + 1;
+          const pad = (n) => String(n).padStart(2, '0');
+          state.events = [
+            {
+              id: generateId(),
+              date: `${y}-${pad(m)}-05`,
+              time: '14:30',
+              title: '期中測驗 Quiz 1（範例）',
+              category: 'quiz',
+              note: '可點擊修改、換色或刪除'
+            },
+            {
+              id: generateId(),
+              date: `${y}-${pad(m)}-12`,
+              time: '23:59',
+              title: 'Assignment 2 功課截止（範例）',
+              category: 'assignment',
+              note: '經由 Moodle 提交'
+            },
+            {
+              id: generateId(),
+              date: `${y}-${pad(m)}-18`,
+              time: '09:30',
+              title: 'Final Exam 期末考試（範例）',
+              category: 'exam',
+              note: '記得帶學生證同計算機'
+            }
+          ];
+          safeLocalSet('ado_calendar_initialized_v2', '1');
+          await saveAllState(false);
+        }
+      }
+
+      // =========================================================================
+      // 3. UTILITIES & TOAST / MODAL HELPERS
+      // =========================================================================
+      function generateId() {
+        return 'ev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function formatYMD(y, m1to12, d) {
+        return `${y}-${pad2(m1to12)}-${pad2(d)}`;
+      }
+
+      function isValidCalendarDate(y, m1to12, d) {
+        if (y < 1900 || y > 2100 || m1to12 < 1 || m1to12 > 12 || d < 1 || d > 31) return false;
+        const test = new Date(y, m1to12 - 1, d);
+        return test.getFullYear() === y && test.getMonth() === m1to12 - 1 && test.getDate() === d;
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const palette = {
+          success: 'border-emerald-400/50 bg-emerald-950/95 text-emerald-100',
+          error: 'border-rose-400/50 bg-rose-950/95 text-rose-100',
+          warning: 'border-amber-400/50 bg-amber-950/95 text-amber-100',
+          info: 'border-sky-400/50 bg-slate-900/95 text-sky-100'
+        };
+        toast.className = `pointer-events-auto flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-200 ${palette[type] || palette.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        confirmCallback = onConfirm;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        confirmCallback = null;
+      }
+
+      // =========================================================================
+      // 4. INTELLIGENT CATEGORY DETECTION & MULTI-FORMAT DATE PARSER
+      // =========================================================================
+      function detectCategory(text) {
+        const lower = text.toLowerCase();
+        if (/(final\s*exam|midterm|mid-term|exam\b|examination|考試|大考|期末考|期中考|筆試|口試|oral\s*exam|viva)/i.test(lower)) {
+          return 'exam';
+        }
+        if (/(quiz|test\b|測驗|小測|抽測|默書|dictation|assessment)/i.test(lower)) {
+          return 'quiz';
+        }
+        if (/(assignment|homework|\bhw\b|essay|report|project|paper|lab\b|deadline|submit|submission|due\b|功課|作業|報告|論文|提交|呈交|專題|習作|匯報|presentation)/i.test(lower)) {
+          return 'assignment';
+        }
+        return 'general';
+      }
+
+      const EN_MONTHS = {
+        jan: 1, january: 1,
+        feb: 2, february: 2,
+        mar: 3, march: 3,
+        apr: 4, april: 4,
+        may: 5,
+        jun: 6, june: 6,
+        jul: 7, july: 7,
+        aug: 8, august: 8,
+        sep: 9, sept: 9, september: 9,
+        oct: 10, october: 10,
+        nov: 11, november: 11,
+        dec: 12, december: 12
+      };
+
+      function extractTimeFromSegment(text) {
+        // Match 24h range or single time, 12h AM/PM, or Chinese time
+        const patterns = [
+          /\b([01]?\d|2[0-3]):([0-5]\d)\s*(?:-|–|to|~)\s*([01]?\d|2[0-3]):([0-5]\d)\b/i,
+          /\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(am|pm)\b/i,
+          /\b([01]?\d|2[0-3]):([0-5]\d)\b/,
+          /(上午|早上|中午|下午|晚上|凌晨)\s*(\d{1,2})\s*(?:點|時)(?:(\d{1,2})分?|半)?/
+        ];
+
+        for (const regex of patterns) {
+          const m = text.match(regex);
+          if (m) {
+            let formatted = m[0].trim();
+            // Convert Chinese time cleanly if needed
+            if (regex === patterns[3]) {
+              const period = m[1];
+              let hour = parseInt(m[2], 10);
+              let min = m[3] ? parseInt(m[3], 10) : (m[0].includes('半') ? 30 : 0);
+              if ((period === '下午' || period === '晚上') && hour < 12) hour += 12;
+              if (period === '凌晨' && hour === 12) hour = 0;
+              formatted = `${pad2(hour)}:${pad2(min)}`;
+            }
+            const remaining = text.replace(m[0], ' ').replace(/\s+/g, ' ').trim();
+            return { time: formatted, remaining };
+          }
+        }
+        return { time: '', remaining: text };
+      }
+
+      function parseSingleLine(rawLine, defaultYear) {
+        let cleaned = rawLine
+          .replace(/^[\s•·▪▸\-–—*>\d+.)]+(?=\s*\S)/, (m) => {
+            // Keep leading numbers if they look like dates (e.g. 2026-12-10, 12/10, 10 Dec, 12月10日)
+            if (/^\s*\d{4}[-/.年]/.test(rawLine) || /^\s*\d{1,2}\s*[/月]/.test(rawLine) || /^\s*\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}/i.test(rawLine)) {
+              return '';
+            }
+            return '';
+          })
+          .trim();
+
+        // Actually only strip bullet markers (not date numbers!)
+        cleaned = rawLine.replace(/^\s*(?:[•·▪▸\-–—*>]+|\(\d+\)|\[\d+\])\s*/, '').trim();
+        if (!cleaned) return null;
+
+        let matchedDate = null;
+        let matchedRaw = '';
+
+        // Pattern A: YYYY-MM-DD / YYYY/MM/DD / YYYY.MM.DD
+        let m = cleaned.match(/\b(20\d{2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})\b/);
+        if (m) {
+          const y = parseInt(m[1], 10), mo = parseInt(m[2], 10), d = parseInt(m[3], 10);
+          if (isValidCalendarDate(y, mo, d)) {
+            matchedDate = formatYMD(y, mo, d);
+            matchedRaw = m[0];
+          }
+        }
+
+        // Pattern B: Chinese date: 2026年12月10日 or 12月10日 / 12月10號
+        if (!matchedDate) {
+          m = cleaned.match(/(?:(20\d{2})\s*年\s*)?(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]/);
+          if (m) {
+            const y = m[1] ? parseInt(m[1], 10) : defaultYear;
+            const mo = parseInt(m[2], 10);
+            const d = parseInt(m[3], 10);
+            if (isValidCalendarDate(y, mo, d)) {
+              matchedDate = formatYMD(y, mo, d);
+              matchedRaw = m[0];
+            }
+          }
+        }
+
+        // Pattern C: DD Mon YYYY or DD Mon (e.g., 10 Dec 2026, 10th Dec)
+        if (!matchedDate) {
+          m = cleaned.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?(?:[\s,]+(20\d{2}))?\b/i);
+          if (m) {
+            const d = parseInt(m[1], 10);
+            const mo = EN_MONTHS[m[2].toLowerCase()];
+            const y = m[3] ? parseInt(m[3], 10) : defaultYear;
+            if (mo && isValidCalendarDate(y, mo, d)) {
+              matchedDate = formatYMD(y, mo, d);
+              matchedRaw = m[0];
+            }
+          }
+        }
+
+        // Pattern D: Mon DD, YYYY or Mon DD (e.g., Dec 10, 2026 / Dec 10th / December 10)
+        if (!matchedDate) {
+          m = cleaned.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t|tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:[\s,]+(20\d{2}))?\b/i);
+          if (m) {
+            const mo = EN_MONTHS[m[1].toLowerCase()];
+            const d = parseInt(m[2], 10);
+            const y = m[3] ? parseInt(m[3], 10) : defaultYear;
+            if (mo && isValidCalendarDate(y, mo, d)) {
+              matchedDate = formatYMD(y, mo, d);
+              matchedRaw = m[0];
+            }
+          }
+        }
+
+        // Pattern E: DD/MM/YYYY or MM/DD/YYYY or MM/DD
+        if (!matchedDate) {
+          m = cleaned.match(/\b(\d{1,2})\s*[/\-]\s*(\d{1,2})(?:\s*[/\-]\s*(20\d{2}))?\b/);
+          if (m) {
+            let a = parseInt(m[1], 10);
+            let b = parseInt(m[2], 10);
+            const y = m[3] ? parseInt(m[3], 10) : defaultYear;
+            let mo, d;
+            if (a > 12 && b <= 12) {
+              d = a; mo = b; // clearly DD/MM
+            } else {
+              mo = a; d = b; // standard MM/DD (matches prompt example 12/10 -> Dec 10)
+            }
+            if (isValidCalendarDate(y, mo, d)) {
+              matchedDate = formatYMD(y, mo, d);
+              matchedRaw = m[0];
+            }
+          }
+        }
+
+        if (!matchedDate) {
+          return {
+            ok: false,
+            rawText: cleaned,
+            category: detectCategory(cleaned)
+          };
+        }
+
+        // Remove the matched date token and surrounding brackets/colons/weekdays
+        let rest = cleaned.replace(matchedRaw, ' ');
+        rest = rest
+          .replace(/[\[(（]\s*(?:Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Sat(?:urday)?|Sun(?:day)?|星期[一二三四五六日天]|週[一二三四五六日天])\s*[\])）]/gi, ' ')
+          .replace(/^[\s,:：\-–—|@]+/, '')
+          .replace(/[\s,:：\-–—|@]+$/, '')
+          .trim();
+
+        const { time, remaining } = extractTimeFromSegment(rest);
+        let title = remaining
+          .replace(/\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b[,，\s]*/gi, ' ')
+          .replace(/^(?:Due|Deadline|Date|Time|When|Submit\s*by|截止日期|截止時間|日期|時間)\s*[:：\-–—]?\s*/i, '')
+          .replace(/^[\s,:：\-–—|@()（）]+/, '')
+          .replace(/[\s,:：\-–—|@]+$/, '')
+          .trim();
+
+        const isDateOnlyLine = !title || /^(?:Due|Deadline|Date|Time|When|Submit\s*by|截止|截止日期|日期)$/i.test(title);
+
+        return {
+          ok: true,
+          date: matchedDate,
+          time,
+          title: isDateOnlyLine ? '' : title,
+          isDateOnlyLine,
+          category: detectCategory(cleaned),
+          rawText: cleaned
+        };
+      }
+
+      function cleanMoodleNoise(line) {
+        return line
+          .replace(/^(?:Highlighted|Overdue|Opened|Closed)\b[\s:：\-–—]*/i, '')
+          .trim();
+      }
+
+      function formatMergedTitleAndNote(lines, extraNote = '') {
+        const cleaned = lines.map(cleanMoodleNoise).filter(Boolean);
+        if (cleaned.length === 0) return { title: '', note: extraNote };
+
+        let mainTitle = cleaned[0];
+        let notes = [];
+        if (extraNote) notes.push(extraNote);
+
+        const weightMatch = mainTitle.match(/\s*[（(]\s*(\d+(?:\.\d+)?%)\s*[）)]\s*$/);
+        if (weightMatch) {
+          notes.push(`佔分比重：${weightMatch[1]}`);
+          mainTitle = mainTitle.slice(0, weightMatch.index).trim();
+        }
+
+        let courseTag = '';
+        for (let i = 1; i < cleaned.length; i++) {
+          let line = cleaned[i];
+          const fromMatch = line.match(/^[（(]?\s*(?:from|course|subject|科目)[:\s]+(.+?)[）)]?$/i);
+          if (fromMatch && !courseTag) {
+            courseTag = fromMatch[1].trim();
+          } else if (!courseTag && line.length <= 40 && !/^(?:note|備註|http)/i.test(line)) {
+            courseTag = line.replace(/^[（(]|[）)]$/g, '').trim();
+          } else {
+            notes.push(line);
+          }
+        }
+
+        const title = courseTag ? `${mainTitle} (${courseTag})` : mainTitle;
+        return { title, note: notes.join(' | ') };
+      }
+
+      function parseSingleEventBlock(rawText, defaultYear) {
+        const lines = rawText
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (lines.length === 0) return { parsed: [], unresolved: [] };
+
+        let dateMatch = null;
+        const otherLines = [];
+
+        for (const line of lines) {
+          const res = parseSingleLine(line, defaultYear);
+          if (!res) continue;
+          if (res.ok && !dateMatch) {
+            dateMatch = res;
+            if (!res.isDateOnlyLine && res.title) {
+              otherLines.push(res.title);
+            }
+          } else {
+            otherLines.push(res.rawText);
+          }
+        }
+
+        if (!dateMatch) {
+          return {
+            parsed: [],
+            unresolved: [{
+              id: generateId(),
+              rawText: lines.map(cleanMoodleNoise).filter(Boolean).join(' · '),
+              category: detectCategory(rawText)
+            }]
+          };
+        }
+
+        const { title, note } = formatMergedTitleAndNote(otherLines);
+        return {
+          parsed: [{
+            ok: true,
+            date: dateMatch.date,
+            time: dateMatch.time,
+            title: title || dateMatch.rawText,
+            category: detectCategory(rawText),
+            note,
+            rawText: rawText.trim()
+          }],
+          unresolved: []
+        };
+      }
+
+      function parseBulkText(rawText, defaultYear) {
+        // Split by newlines while preserving blank lines as block separators
+        const rawLines = rawText
+          .split(/\r?\n/)
+          .flatMap((line) => {
+            const trimmed = line.trim();
+            if (!trimmed) return [''];
+            if (/[;；]/.test(trimmed)) {
+              return trimmed.split(/[;；]+/).map((s) => s.trim()).filter(Boolean);
+            }
+            return [trimmed];
+          });
+
+        const parsed = [];
+        const unresolved = [];
+        let pendingContext = [];
+
+        const flushPendingToUnresolved = () => {
+          for (const ctx of pendingContext) {
+            unresolved.push({
+              id: generateId(),
+              rawText: ctx.rawText,
+              category: ctx.category
+            });
+          }
+          pendingContext = [];
+        };
+
+        for (const line of rawLines) {
+          if (!line) {
+            flushPendingToUnresolved();
+            continue;
+          }
+          const res = parseSingleLine(line, defaultYear);
+          if (!res) continue;
+
+          if (res.ok) {
+            if (res.isDateOnlyLine && pendingContext.length > 0) {
+              // Clean Moodle UI noise (e.g. "Highlighted ") and format course/topic in parentheses
+              const cleanedLines = pendingContext
+                .map((c) => c.rawText.replace(/^(?:Highlighted|Overdue|Opened|Closed)\b[\s:：\-–—]*/i, '').trim())
+                .filter(Boolean);
+
+              let combinedTitle = '';
+              let autoNote = '';
+
+              if (cleanedLines.length === 2 && cleanedLines[1].length <= 40) {
+                let mainPart = cleanedLines[0];
+                const weightMatch = mainPart.match(/\s*[（(]\s*(\d+(?:\.\d+)?%)\s*[）)]\s*$/);
+                if (weightMatch) {
+                  autoNote = `佔分比重：${weightMatch[1]}`;
+                  mainPart = mainPart.slice(0, weightMatch.index).trim();
+                }
+                combinedTitle = `${mainPart} (${cleanedLines[1]})`;
+              } else {
+                combinedTitle = cleanedLines.join(' · ');
+              }
+
+              const combinedCategory = detectCategory(cleanedLines.join(' ') + ' ' + res.rawText);
+              parsed.push({
+                ok: true,
+                date: res.date,
+                time: res.time,
+                title: combinedTitle || pendingContext.map((c) => c.rawText).join(' · '),
+                category: combinedCategory,
+                note: autoNote,
+                rawText: cleanedLines.join(' | ') + ' | ' + res.rawText
+              });
+              pendingContext = [];
+            } else {
+              flushPendingToUnresolved();
+              parsed.push({
+                ok: true,
+                date: res.date,
+                time: res.time,
+                title: res.title || res.rawText,
+                category: res.category,
+                rawText: res.rawText
+              });
+            }
+          } else {
+            pendingContext.push(res);
+          }
+        }
+
+        flushPendingToUnresolved();
+        return { parsed, unresolved };
+      }
+
+      // =========================================================================
+      // 5. IMAGE COMPRESSION (Ensures localStorage stability on PC & iPad)
+      // =========================================================================
+      function readAndCompressImage(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('讀取圖片失敗'));
+          reader.onload = (e) => {
+            const dataUrl = e.target.result;
+            const img = new Image();
+            img.onerror = () => resolve(dataUrl); // fallback to raw dataUrl
+            img.onload = () => {
+              const MAX_DIM = 1400;
+              let w = img.width;
+              let h = img.height;
+              if (w <= MAX_DIM && h <= MAX_DIM && dataUrl.length < 1_500_000) {
+                resolve(dataUrl);
+                return;
+              }
+              if (w > h && w > MAX_DIM) {
+                h = Math.round((h * MAX_DIM) / w);
+                w = MAX_DIM;
+              } else if (h >= w && h > MAX_DIM) {
+                w = Math.round((w * MAX_DIM) / h);
+                h = MAX_DIM;
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const compressed = canvas.toDataURL('image/jpeg', 0.86);
+              resolve(compressed);
+            };
+            img.src = dataUrl;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      // =========================================================================
+      // 6. UI RENDERING
+      // =========================================================================
+      function renderThemeAndImage() {
+        const pos = state.settings.imagePosition;
+        const opacity = Math.max(10, Math.min(100, Number(state.settings.imageOpacity) || 85));
+        const opacityDec = opacity / 100;
+        const imgSrc = state.customImageBase64;
+        const titleText = state.settings.calendarTitle || 'ADO BLUE ROSE SCHEDULE';
+
+        // Sync sidebar controls
+        document.getElementById('opacitySlider').value = opacity;
+        document.getElementById('opacityValueLabel').textContent = `${opacity}%`;
+        document.getElementById('calendarTitleInput').value = titleText;
+        document.getElementById('bannerCustomTitle').textContent = titleText;
+        document.getElementById('compactCustomTitle').textContent = titleText;
+
+        document.querySelectorAll('.img-pos-btn').forEach((btn) => {
+          const active = btn.dataset.imgPos === pos;
+          btn.classList.toggle('border-sky-400', active);
+          btn.classList.toggle('bg-blue-600/35', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-slate-700', !active);
+          btn.classList.toggle('bg-slate-900/80', !active);
+          btn.classList.toggle('text-slate-300', !active);
+        });
+
+        const bannerShowcase = document.getElementById('bannerShowcase');
+        const bannerCustomImg = document.getElementById('bannerCustomImg');
+        const bannerImgOverlay = document.getElementById('bannerImgOverlay');
+        const bannerDefaultSvg = document.getElementById('bannerDefaultSvg');
+
+        const compactHeader = document.getElementById('compactHeader');
+        const cornerShowcase = document.getElementById('cornerShowcase');
+        const cornerCustomImg = document.getElementById('cornerCustomImg');
+        const cornerDefaultSvg = document.getElementById('cornerDefaultSvg');
+
+        const bgLayer = document.getElementById('bgImageLayer');
+        const bgScrim = document.getElementById('bgImageScrim');
+
+        // Reset all modes first
+        bannerShowcase.classList.add('hidden');
+        compactHeader.classList.add('hidden');
+        compactHeader.classList.remove('flex');
+        cornerShowcase.classList.add('hidden');
+        bgLayer.classList.add('hidden');
+        bgScrim.classList.add('hidden');
+
+        if (pos === 'banner') {
+          bannerShowcase.classList.remove('hidden');
+          if (imgSrc) {
+            bannerCustomImg.src = imgSrc;
+            bannerCustomImg.style.opacity = String(opacityDec);
+            bannerCustomImg.classList.remove('hidden');
+            bannerImgOverlay.classList.remove('hidden');
+            bannerDefaultSvg.classList.add('hidden');
+          } else {
+            bannerCustomImg.classList.add('hidden');
+            bannerImgOverlay.classList.add('hidden');
+            bannerDefaultSvg.classList.remove('hidden');
+            bannerDefaultSvg.style.opacity = String(opacityDec);
+          }
+        } else if (pos === 'corner') {
+          compactHeader.classList.remove('hidden');
+          compactHeader.classList.add('flex');
+          cornerShowcase.classList.remove('hidden');
+          if (imgSrc) {
+            cornerCustomImg.src = imgSrc;
+            cornerCustomImg.style.opacity = String(opacityDec);
+            cornerCustomImg.classList.remove('hidden');
+            cornerDefaultSvg.classList.add('hidden');
+          } else {
+            cornerCustomImg.classList.add('hidden');
+            cornerDefaultSvg.classList.remove('hidden');
+            cornerDefaultSvg.style.opacity = String(opacityDec);
+          }
+        } else if (pos === 'background') {
+          compactHeader.classList.remove('hidden');
+          compactHeader.classList.add('flex');
+          if (imgSrc) {
+            bgLayer.style.backgroundImage = `url("${imgSrc}")`;
+            bgLayer.style.opacity = String(opacityDec);
+            bgLayer.classList.remove('hidden');
+            bgScrim.classList.remove('hidden');
+          } else {
+            // Subtle blue rose radial aura when no custom image uploaded
+            bgLayer.style.backgroundImage = 'radial-gradient(circle at 80% 25%, rgba(37,99,235,0.45), transparent 55%), radial-gradient(circle at 20% 80%, rgba(14,165,233,0.3), transparent 50%)';
+            bgLayer.style.opacity = String(opacityDec);
+            bgLayer.classList.remove('hidden');
+          }
+        }
+      }
+
+      function renderCalendar() {
+        const y = state.viewYear;
+        const m = state.viewMonth; // 0-11
+        const monthZh = `${y}年 ${m + 1}月`;
+        const monthEn = MONTH_NAMES_EN[m];
+
+        document.getElementById('navMonthReadout').textContent = monthZh;
+        document.getElementById('calendarBigMonth').textContent = monthZh;
+        document.getElementById('calendarMonthEn').textContent = monthEn;
+        document.getElementById('compactBigMonth').textContent = monthZh;
+        document.getElementById('compactMonthEn').textContent = monthEn;
+
+        // Build events map by YYYY-MM-DD
+        const eventsByDate = {};
+        const counts = { exam: 0, quiz: 0, assignment: 0, general: 0 };
+        let monthEventCount = 0;
+
+        for (const ev of state.events) {
+          if (counts[ev.category] !== undefined) counts[ev.category]++;
+          if (ev.date && ev.date.startsWith(`${y}-${pad2(m + 1)}-`)) {
+            monthEventCount++;
+          }
+          if (state.activeCategoryFilter && ev.category !== state.activeCategoryFilter) {
+            continue;
+          }
+          if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
+          eventsByDate[ev.date].push(ev);
+        }
+
+        // Update category stats
+        document.getElementById('countExam').textContent = counts.exam;
+        document.getElementById('countQuiz').textContent = counts.quiz;
+        document.getElementById('countAssignment').textContent = counts.assignment;
+        document.getElementById('countGeneral').textContent = counts.general;
+        document.getElementById('calendarFooterCount').textContent = `本月共 ${monthEventCount} 項要項`;
+
+        // Filter indicator
+        const filterNotice = document.getElementById('activeFilterNotice');
+        if (state.activeCategoryFilter) {
+          filterNotice.classList.remove('hidden');
+          filterNotice.classList.add('flex');
+          document.getElementById('activeFilterText').textContent =
+            `篩選中：${CATEGORY_META[state.activeCategoryFilter].label}`;
+        } else {
+          filterNotice.classList.add('hidden');
+          filterNotice.classList.remove('flex');
+        }
+
+        // Compute grid cells (always 35 or 42 cells starting Sunday)
+        const firstDayOfMonth = new Date(y, m, 1);
+        const startWeekday = firstDayOfMonth.getDay(); // 0=Sun
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const daysInPrevMonth = new Date(y, m, 0).getDate();
+        const totalCells = startWeekday + daysInMonth > 35 ? 42 : 35;
+
+        const todayStr = formatYMD(now.getFullYear(), now.getMonth() + 1, now.getDate());
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+
+        for (let i = 0; i < totalCells; i++) {
+          let cellY = y;
+          let cellM = m + 1;
+          let cellD = i - startWeekday + 1;
+          let isOtherMonth = false;
+
+          if (cellD < 1) {
+            isOtherMonth = true;
+            cellM = m;
+            if (cellM < 1) {
+              cellM = 12;
+              cellY = y - 1;
+            }
+            cellD = daysInPrevMonth + cellD;
+          } else if (cellD > daysInMonth) {
+            isOtherMonth = true;
+            cellD = cellD - daysInMonth;
+            cellM = m + 2;
+            if (cellM > 12) {
+              cellM = 1;
+              cellY = y + 1;
+            }
+          }
+
+          const dateKey = formatYMD(cellY, cellM, cellD);
+          const isToday = dateKey === todayStr;
+          const dayOfWeek = i % 7;
+
+          const cell = document.createElement('div');
+          cell.className = `day-cell group relative flex flex-col rounded-xl p-1.5 sm:p-2 ${isOtherMonth ? 'other-month' : ''} ${isToday ? 'is-today' : ''}`;
+          cell.dataset.date = dateKey;
+
+          // Day number header row
+          const headerRow = document.createElement('div');
+          headerRow.className = 'mb-1 flex items-center justify-between';
+
+          const dayNum = document.createElement('span');
+          dayNum.textContent = cellD;
+          dayNum.className = isToday
+            ? 'flex h-6 w-6 items-center justify-center rounded-full bg-sky-500 text-xs font-extrabold text-slate-950 shadow shadow-sky-400/50'
+            : `text-xs font-bold ${dayOfWeek === 0 ? 'text-rose-300' : dayOfWeek === 6 ? 'text-sky-300' : 'text-slate-200'}`;
+
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'no-export flex h-5 w-5 items-center justify-center rounded-md text-xs font-bold text-slate-400 opacity-0 transition hover:bg-sky-500/30 hover:text-sky-200 group-hover:opacity-100';
+          addBtn.textContent = '+';
+          addBtn.title = `喺 ${dateKey} 新增要項`;
+          addBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openEventModal(null, dateKey);
+          });
+
+          headerRow.appendChild(dayNum);
+          headerRow.appendChild(addBtn);
+          cell.appendChild(headerRow);
+
+          // Event pills list
+          const listWrap = document.createElement('div');
+          listWrap.className = 'flex flex-col gap-1';
+
+          const dayEvents = (eventsByDate[dateKey] || []).slice().sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+          for (const ev of dayEvents) {
+            const meta = CATEGORY_META[ev.category] || CATEGORY_META.general;
+            const pill = document.createElement('button');
+            pill.type = 'button';
+            pill.className = `${meta.cls} w-full cursor-pointer rounded-md px-1.5 py-1 text-left text-[11px] leading-snug transition`;
+            pill.title = `${ev.time ? ev.time + ' ' : ''}${ev.title}${ev.note ? '\n' + ev.note : ''}`;
+
+            if (ev.time) {
+              const timeSpan = document.createElement('span');
+              timeSpan.className = 'mr-1 font-mono text-[10px] font-bold opacity-85';
+              timeSpan.textContent = ev.time;
+              pill.appendChild(timeSpan);
+            }
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'break-words font-medium';
+            titleSpan.textContent = ev.title;
+            pill.appendChild(titleSpan);
+
+            pill.addEventListener('click', (e) => {
+              e.stopPropagation();
+              openEventModal(ev);
+            });
+            listWrap.appendChild(pill);
+          }
+
+          cell.appendChild(listWrap);
+
+          // Clicking empty area of cell opens add modal for that date
+          cell.addEventListener('click', () => {
+            openEventModal(null, dateKey);
+          });
+
+          grid.appendChild(cell);
+        }
+      }
+
+      function renderUnresolvedList() {
+        const container = document.getElementById('unresolvedContainer');
+        const list = document.getElementById('unresolvedList');
+        if (state.unresolvedItems.length === 0) {
+          container.classList.add('hidden');
+          list.innerHTML = '';
+          return;
+        }
+        container.classList.remove('hidden');
+        list.innerHTML = '';
+
+        const defaultDate = formatYMD(state.viewYear, state.viewMonth + 1, Math.min(now.getDate(), 28));
+
+        for (const item of state.unresolvedItems) {
+          const card = document.createElement('div');
+          card.className = 'rounded-lg border border-amber-500/30 bg-[#080d1a] p-2.5 text-xs';
+
+          const textEl = document.createElement('p');
+          textEl.className = 'mb-2 break-words font-medium text-amber-100';
+          textEl.textContent = item.rawText;
+
+          const controls = document.createElement('div');
+          controls.className = 'flex flex-wrap items-center gap-1.5';
+
+          const dateInput = document.createElement('input');
+          dateInput.type = 'date';
+          dateInput.value = defaultDate;
+          dateInput.className = 'rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-white outline-none focus:border-sky-400';
+
+          const catSelect = document.createElement('select');
+          catSelect.className = 'rounded-md border border-slate-700 bg-slate-900 px-1.5 py-1 text-[11px] text-white outline-none focus:border-sky-400';
+          catSelect.innerHTML = `
+            <option value="exam">🔴 考試</option>
+            <option value="quiz">🟠 測驗</option>
+            <option value="assignment">🔵 功課</option>
+            <option value="general">🟢 一般</option>
+          `;
+          catSelect.value = item.category;
+
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'rounded-md bg-sky-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-sky-500';
+          addBtn.textContent = '加入';
+          addBtn.addEventListener('click', async () => {
+            if (!dateInput.value) {
+              showToast('請先揀選有效日期', 'warning');
+              return;
+            }
+            const { time, remaining } = extractTimeFromSegment(item.rawText);
+            state.events.push({
+              id: generateId(),
+              date: dateInput.value,
+              time,
+              title: remaining || item.rawText,
+              category: catSelect.value,
+              note: ''
+            });
+            state.unresolvedItems = state.unresolvedItems.filter((u) => u.id !== item.id);
+            await saveAllState();
+            renderUnresolvedList();
+            renderCalendar();
+            showToast('已手動補填並加入日曆', 'success');
+          });
+
+          const ignoreBtn = document.createElement('button');
+          ignoreBtn.type = 'button';
+          ignoreBtn.className = 'ml-auto text-[11px] text-slate-400 hover:text-rose-300';
+          ignoreBtn.textContent = '忽略';
+          ignoreBtn.addEventListener('click', () => {
+            state.unresolvedItems = state.unresolvedItems.filter((u) => u.id !== item.id);
+            renderUnresolvedList();
+          });
+
+          controls.appendChild(dateInput);
+          controls.appendChild(catSelect);
+          controls.appendChild(addBtn);
+          controls.appendChild(ignoreBtn);
+
+          card.appendChild(textEl);
+          card.appendChild(controls);
+          list.appendChild(card);
+        }
+      }
+
+      function renderCloudBadge() {
+        const badge = document.getElementById('cloudStatusBadge');
+        if (state.cloud.token && state.cloud.gistId) {
+          badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-300';
+          badge.textContent = state.cloud.autoSync ? '☁️ 雲端自動同步已啟用' : '☁️ 雲端已連接';
+        } else if (state.cloud.token) {
+          badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300';
+          badge.textContent = '☁️ 雲端待首次上傳';
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-[11px] font-medium text-slate-400';
+          badge.textContent = '☁️ 雲端未連接';
+        }
+      }
+
+      // =========================================================================
+      // 7. EVENT MODAL LOGIC
+      // =========================================================================
+      function openEventModal(eventObj = null, presetDate = null) {
+        const modal = document.getElementById('eventModal');
+        const deleteBtn = document.getElementById('btnDeleteEvent');
+
+        if (eventObj) {
+          document.getElementById('eventModalTitle').textContent = '編輯要項';
+          document.getElementById('editEventId').value = eventObj.id;
+          document.getElementById('editEventTitle').value = eventObj.title;
+          document.getElementById('editEventDate').value = eventObj.date;
+          document.getElementById('editEventTime').value = eventObj.time || '';
+          document.getElementById('editEventCategory').value = eventObj.category || 'general';
+          document.getElementById('editEventNote').value = eventObj.note || '';
+          deleteBtn.classList.remove('hidden');
+        } else {
+          document.getElementById('eventModalTitle').textContent = '新增要項';
+          document.getElementById('editEventId').value = '';
+          document.getElementById('editEventTitle').value = '';
+          document.getElementById('editEventDate').value = presetDate || formatYMD(state.viewYear, state.viewMonth + 1, 1);
+          document.getElementById('editEventTime').value = '';
+          document.getElementById('editEventCategory').value = 'general';
+          document.getElementById('editEventNote').value = '';
+          deleteBtn.classList.add('hidden');
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => document.getElementById('editEventTitle').focus(), 40);
+      }
+
+      function closeEventModal() {
+        const modal = document.getElementById('eventModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // =========================================================================
+      // 8. CLOUD SYNC (GitHub Gist HTTPS API - Optional Online Persistence)
+      // =========================================================================
+      function setCloudLog(msg, isError = false) {
+        const el = document.getElementById('cloudSyncLog');
+        el.classList.remove('hidden');
+        el.className = `rounded-lg border px-3 py-2 text-[11px] ${isError ? 'border-rose-500/40 bg-rose-950/50 text-rose-200' : 'border-emerald-500/40 bg-emerald-950/50 text-emerald-200'}`;
+        el.textContent = msg;
+      }
+
+      async function pushToCloud(silent = false) {
+        const token = state.cloud.token.trim();
+        if (!token) {
+          if (!silent) setCloudLog('請先輸入 GitHub Personal Access Token（需勾選 gist 權限）。', true);
+          return;
+        }
+        const payload = {
+          version: 2,
+          updatedAt: new Date().toISOString(),
+          events: state.events,
+          settings: state.settings,
+          customImageBase64: state.customImageBase64
+        };
+
+        const body = {
+          description: 'Ado Blue Rose Calendar Backup',
+          public: false,
+          files: {
+            'ado_calendar_data.json': {
+              content: JSON.stringify(payload, null, 2)
+            }
+          }
+        };
+
+        try {
+          const isUpdate = Boolean(state.cloud.gistId.trim());
+          const url = isUpdate
+            ? `https://api.github.com/gists/${encodeURIComponent(state.cloud.gistId.trim())}`
+            : 'https://api.github.com/gists';
+          const res = await fetch(url, {
+            method: isUpdate ? 'PATCH' : 'POST',
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(body)
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.message || `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          state.cloud.gistId = data.id;
+          state.cloud.lastSyncAt = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
+          document.getElementById('cloudGistIdInput').value = data.id;
+          await saveAllState(false);
+          renderCloudBadge();
+          if (!silent) {
+            setCloudLog(`✅ 已成功上傳至雲端（Gist ID: ${data.id}，時間 ${state.cloud.lastSyncAt}）`);
+            showToast('雲端備份上傳成功！', 'success');
+          }
+        } catch (err) {
+          if (!silent) {
+            setCloudLog(`❌ 雲端上傳失敗：${err.message}（請檢查 Token 權限或網絡連線）`, true);
+          }
+          showToast('雲端同步失敗，本地資料依然安全保存', 'warning');
+        }
+      }
+
+      async function pullFromCloud() {
+        const token = state.cloud.token.trim();
+        const gistId = state.cloud.gistId.trim();
+        if (!token || !gistId) {
+          setCloudLog('請先輸入 GitHub Token 同 Gist ID 先可以從雲端還原。', true);
+          return;
+        }
+        try {
+          const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(gistId)}`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Accept': 'application/vnd.github+json'
+            }
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.message || `HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          const fileObj = data.files && data.files['ado_calendar_data.json'];
+          if (!fileObj || !fileObj.content) {
+            throw new Error('該 Gist 內搵唔到 ado_calendar_data.json 備份檔');
+          }
+          const parsed = JSON.parse(fileObj.content);
+          if (Array.isArray(parsed.events)) state.events = parsed.events;
+          if (parsed.settings) Object.assign(state.settings, parsed.settings);
+          if (parsed.customImageBase64 !== undefined) state.customImageBase64 = parsed.customImageBase64;
+          await saveAllState(false);
+          renderThemeAndImage();
+          renderCalendar();
+          renderCloudBadge();
+          setCloudLog(`✅ 已從雲端還原 ${state.events.length} 項要項同圖片設定！`);
+          showToast('已從雲端成功還原日曆資料！', 'success');
+        } catch (err) {
+          setCloudLog(`❌ 雲端還原失敗：${err.message}`, true);
+        }
+      }
+
+      // =========================================================================
+      // 9. HIGH-DPI PNG EXPORT (html2canvas + Native Canvas 2D Fallback)
+      // =========================================================================
+      function triggerBlobDownload(dataUrlOrBlob, filename) {
+        const link = document.createElement('a');
+        if (typeof dataUrlOrBlob === 'string') {
+          link.href = dataUrlOrBlob;
+        } else {
+          link.href = URL.createObjectURL(dataUrlOrBlob);
+        }
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        if (typeof dataUrlOrBlob !== 'string') {
+          setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+        }
+      }
+
+      async function exportCalendarWithNativeCanvas(filename) {
+        // High-DPI 2000x1400 crisp fallback renderer if html2canvas CDN is blocked/offline
+        const W = 2000;
+        const H = 1440;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        // Background gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, '#091022');
+        grad.addColorStop(1, '#050812');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Optional custom image
+        if (state.customImageBase64) {
+          try {
+            const img = await new Promise((res, rej) => {
+              const i = new Image();
+              i.onload = () => res(i);
+              i.onerror = rej;
+              i.src = state.customImageBase64;
+            });
+            ctx.save();
+            ctx.globalAlpha = (state.settings.imageOpacity || 85) / 100;
+            if (state.settings.imagePosition === 'background') {
+              ctx.drawImage(img, 0, 0, W, H);
+              ctx.fillStyle = 'rgba(5, 8, 17, 0.58)';
+              ctx.fillRect(0, 0, W, H);
+            } else if (state.settings.imagePosition === 'banner') {
+              ctx.drawImage(img, 60, 48, W - 120, 220);
+              const ov = ctx.createLinearGradient(60, 0, W * 0.65, 0);
+              ov.addColorStop(0, 'rgba(5, 8, 17, 0.92)');
+              ov.addColorStop(1, 'rgba(5, 8, 17, 0.15)');
+              ctx.fillStyle = ov;
+              ctx.fillRect(60, 48, W - 120, 220);
+            } else {
+              ctx.drawImage(img, W - 260, 48, 200, 200);
+            }
+            ctx.restore();
+          } catch (e) {
+            // ignore image draw error
+          }
+        }
+
+        // Title & Month
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 22px Inter, sans-serif';
+        ctx.fillText(state.settings.calendarTitle || 'ADO BLUE ROSE SCHEDULE', 88, 118);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 62px Inter, "Noto Sans TC", sans-serif';
+        ctx.fillText(`${state.viewYear}年 ${state.viewMonth + 1}月  ${MONTH_NAMES_EN[state.viewMonth]}`, 88, 198);
+
+        // Weekday row
+        const weekdays = ['日 SUN', '一 MON', '二 TUE', '三 WED', '四 THU', '五 FRI', '六 SAT'];
+        const gridX = 60;
+        const gridY = 300;
+        const colW = (W - 120) / 7;
+        for (let c = 0; c < 7; c++) {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(gridX + c * colW + 4, gridY, colW - 8, 44);
+          ctx.fillStyle = c === 0 ? '#fb7185' : c === 6 ? '#38bdf8' : '#cbd5e1';
+          ctx.font = 'bold 20px Inter, "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(weekdays[c], gridX + c * colW + colW / 2, gridY + 29);
+        }
+        ctx.textAlign = 'left';
+
+        // Calendar cells
+        const firstDay = new Date(state.viewYear, state.viewMonth, 1).getDay();
+        const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+        const rows = firstDay + daysInMonth > 35 ? 6 : 5;
+        const rowH = (H - gridY - 90) / rows;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < 7; c++) {
+            const idx = r * 7 + c;
+            const dNum = idx - firstDay + 1;
+            const x = gridX + c * colW + 4;
+            const y = gridY + 54 + r * rowH;
+            const w = colW - 8;
+            const h = rowH - 8;
+
+            ctx.fillStyle = dNum >= 1 && dNum <= daysInMonth ? 'rgba(11, 18, 34, 0.88)' : 'rgba(6, 10, 20, 0.45)';
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(x, y, w, h);
+
+            if (dNum >= 1 && dNum <= daysInMonth) {
+              ctx.fillStyle = c === 0 ? '#fda4af' : c === 6 ? '#7dd3fc' : '#f1f5f9';
+              ctx.font = 'bold 24px Inter, sans-serif';
+              ctx.fillText(String(dNum), x + 14, y + 32);
+
+              const dateKey = formatYMD(state.viewYear, state.viewMonth + 1, dNum);
+              const dayEvents = state.events.filter((ev) => ev.date === dateKey);
+              let ey = y + 48;
+              for (const ev of dayEvents.slice(0, 4)) {
+                const meta = CATEGORY_META[ev.category] || CATEGORY_META.general;
+                ctx.fillStyle = meta.bg;
+                ctx.fillRect(x + 10, ey, w - 20, 30);
+                ctx.fillStyle = meta.color;
+                ctx.fillRect(x + 10, ey, 5, 30);
+                ctx.fillStyle = meta.text;
+                ctx.font = '500 17px Inter, "Noto Sans TC", sans-serif';
+                const label = (ev.time ? ev.time + ' ' : '') + ev.title;
+                ctx.fillText(label.slice(0, 18), x + 22, ey + 21);
+                ey += 35;
+              }
+            }
+          }
+        }
+
+        const pngUrl = canvas.toDataURL('image/png');
+        triggerBlobDownload(pngUrl, filename);
+      }
+
+      async function exportCalendarPng() {
+        const btn = document.getElementById('btnExportPng');
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span><span>正在生成高清圖片...</span>';
+
+        const filename = `Ado_Calendar_${state.viewYear}_${pad2(state.viewMonth + 1)}.png`;
+        const target = document.getElementById('calendarExportArea');
+        target.classList.add('exporting-mode');
+
+        try {
+          if (typeof window.html2canvas === 'function') {
+            const canvas = await window.html2canvas(target, {
+              scale: 2,
+              backgroundColor: '#050811',
+              useCORS: true,
+              allowTaint: false,
+              logging: false
+            });
+            const dataUrl = canvas.toDataURL('image/png');
+            triggerBlobDownload(dataUrl, filename);
+            showToast(`已成功匯出高清日曆圖片：${filename}`, 'success');
+          } else {
+            await exportCalendarWithNativeCanvas(filename);
+            showToast(`已使用內建高清引擎匯出：${filename}`, 'success');
+          }
+        } catch (err) {
+          // Automatic resilient fallback
+          await exportCalendarWithNativeCanvas(filename);
+          showToast(`已自動切換高清繪圖引擎並匯出：${filename}`, 'success');
+        } finally {
+          target.classList.remove('exporting-mode');
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+        }
+      }
+
+      // =========================================================================
+      // 10. EVENT LISTENERS & INITIALIZATION
+      // =========================================================================
+      function bindListeners() {
+        // Month navigation
+        document.getElementById('btnPrevMonth').addEventListener('click', () => {
+          state.viewMonth--;
+          if (state.viewMonth < 0) {
+            state.viewMonth = 11;
+            state.viewYear--;
+          }
+          renderCalendar();
+        });
+
+        document.getElementById('btnNextMonth').addEventListener('click', () => {
+          state.viewMonth++;
+          if (state.viewMonth > 11) {
+            state.viewMonth = 0;
+            state.viewYear++;
+          }
+          renderCalendar();
+        });
+
+        document.getElementById('btnToday').addEventListener('click', () => {
+          const t = new Date();
+          state.viewYear = t.getFullYear();
+          state.viewMonth = t.getMonth();
+          renderCalendar();
+          showToast('已跳返今日所在月份', 'info');
+        });
+
+        // Parse Mode Toggle
+        const updateParseModeUI = () => {
+          const isSingle = state.parseMode === 'single';
+          const btnS = document.getElementById('btnModeSingle');
+          const btnB = document.getElementById('btnModeBatch');
+          btnS.className = `parse-mode-btn rounded-lg px-2 py-1.5 text-[11px] transition ${isSingle ? 'bg-blue-600/45 font-semibold text-white shadow' : 'font-medium text-slate-400 hover:text-slate-200'}`;
+          btnB.className = `parse-mode-btn rounded-lg px-2 py-1.5 text-[11px] transition ${!isSingle ? 'bg-blue-600/45 font-semibold text-white shadow' : 'font-medium text-slate-400 hover:text-slate-200'}`;
+        };
+        document.getElementById('btnModeSingle').addEventListener('click', () => {
+          state.parseMode = 'single';
+          updateParseModeUI();
+        });
+        document.getElementById('btnModeBatch').addEventListener('click', () => {
+          state.parseMode = 'batch';
+          updateParseModeUI();
+        });
+
+        // Paste & Parse
+        document.getElementById('btnLoadSample').addEventListener('click', () => {
+          state.parseMode = 'batch';
+          updateParseModeUI();
+          const y = state.viewYear;
+          const m = pad2(state.viewMonth + 1);
+          document.getElementById('pasteInput').value =
+`${y}-${m}-04 14:30 COMP2011 Midterm Exam
+${m}/09 23:59 Assignment 3 呈交截止
+Dec 14 10:00 英文口試 Quiz
+18 Dec ${y} 16:00 Group Project 匯報
+${state.viewMonth + 1}月22日 聖誕聚會
+記得去圖書館借參考書（無日期範例）`;
+          showToast('已載入多格式範例文字，按「自動解析並加入」即可測試！', 'info');
+        });
+
+        document.getElementById('btnClearPaste').addEventListener('click', () => {
+          document.getElementById('pasteInput').value = '';
+        });
+
+        document.getElementById('btnParseAdd').addEventListener('click', async () => {
+          const raw = document.getElementById('pasteInput').value.trim();
+          if (!raw) {
+            showToast('請先貼上包含日期同事項嘅文字', 'warning');
+            return;
+          }
+          const defaultYear = parseInt(document.getElementById('defaultYearSelect').value, 10) || state.viewYear;
+          const { parsed, unresolved } = state.parseMode === 'single'
+            ? parseSingleEventBlock(raw, defaultYear)
+            : parseBulkText(raw, defaultYear);
+
+          if (parsed.length > 0) {
+            for (const p of parsed) {
+              state.events.push({
+                id: generateId(),
+                date: p.date,
+                time: p.time,
+                title: p.title,
+                category: p.category,
+                note: p.note || ''
+              });
+            }
+            // Auto-jump to the first parsed event's month so user immediately sees their added items
+            const firstParts = parsed[0].date.split('-').map(Number);
+            if (firstParts.length === 3) {
+              state.viewYear = firstParts[0];
+              state.viewMonth = firstParts[1] - 1;
+            }
+            await saveAllState();
+            renderCalendar();
+          }
+
+          if (unresolved.length > 0) {
+            state.unresolvedItems = [...state.unresolvedItems, ...unresolved];
+            renderUnresolvedList();
+          }
+
+          if (parsed.length > 0 && unresolved.length === 0) {
+            document.getElementById('pasteInput').value = '';
+            showToast(`成功解析並加入 ${parsed.length} 項要項！`, 'success');
+          } else if (parsed.length > 0 && unresolved.length > 0) {
+            showToast(`已加入 ${parsed.length} 項，另有 ${unresolved.length} 項識別唔到日期，請手動補填`, 'warning');
+          } else if (unresolved.length > 0) {
+            showToast(`有 ${unresolved.length} 項未能識別日期，請於下方手動補填`, 'warning');
+          }
+        });
+
+        document.getElementById('btnDismissAllUnresolved').addEventListener('click', () => {
+          state.unresolvedItems = [];
+          renderUnresolvedList();
+        });
+
+        // Custom Image Upload & Theme Controls
+        document.getElementById('inputUploadImage').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          if (!file.type.startsWith('image/')) {
+            showToast('請揀選圖片檔案（JPG / PNG / WebP 等）', 'error');
+            return;
+          }
+          try {
+            const base64 = await readAndCompressImage(file);
+            state.customImageBase64 = base64;
+            await saveAllState();
+            renderThemeAndImage();
+            showToast('Ado 自訂圖片已轉為 Base64 並永久儲存！', 'success');
+          } catch (err) {
+            showToast('圖片讀取失敗，請重試', 'error');
+          } finally {
+            e.target.value = '';
+          }
+        });
+
+        document.getElementById('btnResetImage').addEventListener('click', async () => {
+          state.customImageBase64 = null;
+          await saveAllState();
+          renderThemeAndImage();
+          showToast('已還原預設 Ado 藍玫瑰裝飾圖示', 'info');
+        });
+
+        document.querySelectorAll('.img-pos-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            state.settings.imagePosition = btn.dataset.imgPos;
+            await saveAllState();
+            renderThemeAndImage();
+          });
+        });
+
+        document.getElementById('opacitySlider').addEventListener('input', (e) => {
+          state.settings.imageOpacity = parseInt(e.target.value, 10);
+          renderThemeAndImage();
+        });
+        document.getElementById('opacitySlider').addEventListener('change', async () => {
+          await saveAllState();
+        });
+
+        document.getElementById('calendarTitleInput').addEventListener('input', (e) => {
+          state.settings.calendarTitle = e.target.value;
+          document.getElementById('bannerCustomTitle').textContent = e.target.value || 'ADO BLUE ROSE SCHEDULE';
+          document.getElementById('compactCustomTitle').textContent = e.target.value || 'ADO BLUE ROSE SCHEDULE';
+        });
+        document.getElementById('calendarTitleInput').addEventListener('change', async () => {
+          await saveAllState();
+        });
+
+        // Category Filters
+        document.querySelectorAll('.cat-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const cat = btn.dataset.filter;
+            state.activeCategoryFilter = state.activeCategoryFilter === cat ? null : cat;
+            renderCalendar();
+          });
+        });
+        document.getElementById('btnResetFilter').addEventListener('click', () => {
+          state.activeCategoryFilter = null;
+          renderCalendar();
+        });
+
+        // Clear all events
+        document.getElementById('btnClearAllEvents').addEventListener('click', () => {
+          if (state.events.length === 0) {
+            showToast('目前已經沒有任何事項', 'info');
+            return;
+          }
+          openConfirm(
+            '清空所有日曆要項？',
+            `確定要刪除全部 ${state.events.length} 項紀錄嗎？建議先按右上角「匯出 JSON」備份。`,
+            async () => {
+              state.events = [];
+              await saveAllState();
+              renderCalendar();
+              showToast('已清空所有要項', 'info');
+            }
+          );
+        });
+
+        // Manual Add & Event Modal
+        document.getElementById('btnAddManualEvent').addEventListener('click', () => {
+          openEventModal(null, formatYMD(state.viewYear, state.viewMonth + 1, Math.min(now.getDate(), 28)));
+        });
+        document.getElementById('btnCloseEventModal').addEventListener('click', closeEventModal);
+        document.getElementById('btnCancelEventModal').addEventListener('click', closeEventModal);
+        document.getElementById('eventModal').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) closeEventModal();
+        });
+
+        document.getElementById('eventForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const id = document.getElementById('editEventId').value;
+          const title = document.getElementById('editEventTitle').value.trim();
+          const date = document.getElementById('editEventDate').value;
+          const time = document.getElementById('editEventTime').value.trim();
+          const category = document.getElementById('editEventCategory').value;
+          const note = document.getElementById('editEventNote').value.trim();
+
+          if (!title || !date) return;
+
+          if (id) {
+            const idx = state.events.findIndex((ev) => ev.id === id);
+            if (idx !== -1) {
+              state.events[idx] = { id, title, date, time, category, note };
+            }
+            showToast('已更新要項', 'success');
+          } else {
+            state.events.push({ id: generateId(), title, date, time, category, note });
+            showToast('已新增要項', 'success');
+          }
+
+          const parts = date.split('-').map(Number);
+          if (parts.length === 3) {
+            state.viewYear = parts[0];
+            state.viewMonth = parts[1] - 1;
+          }
+
+          await saveAllState();
+          renderCalendar();
+          closeEventModal();
+        });
+
+        document.getElementById('btnDeleteEvent').addEventListener('click', async () => {
+          const id = document.getElementById('editEventId').value;
+          if (!id) return;
+          state.events = state.events.filter((ev) => ev.id !== id);
+          await saveAllState();
+          renderCalendar();
+          closeEventModal();
+          showToast('已刪除該項要項', 'info');
+        });
+
+        // Confirm Modal buttons
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          const cb = confirmCallback;
+          closeConfirm();
+          if (typeof cb === 'function') cb();
+        });
+
+        // JSON Export / Import
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const backup = {
+            app: 'Ado Blue Rose Calendar',
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            events: state.events,
+            settings: state.settings,
+            customImageBase64: state.customImageBase64
+          };
+          const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+          const filename = `ado_calendar_backup_${formatYMD(now.getFullYear(), now.getMonth() + 1, now.getDate())}.json`;
+          triggerBlobDownload(blob, filename);
+          showToast(`已匯出 JSON 備份（${state.events.length} 項要項）`, 'success');
+        });
+
+        document.getElementById('btnImportJson').addEventListener('click', () => {
+          document.getElementById('inputImportJson').click();
+        });
+
+        document.getElementById('inputImportJson').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            try {
+              const data = JSON.parse(ev.target.result);
+              if (!Array.isArray(data.events)) {
+                throw new Error('JSON 格式不正確');
+              }
+              state.events = data.events;
+              if (data.settings && typeof data.settings === 'object') {
+                Object.assign(state.settings, data.settings);
+              }
+              if (data.customImageBase64 !== undefined) {
+                state.customImageBase64 = data.customImageBase64;
+              }
+              await saveAllState();
+              renderThemeAndImage();
+              renderCalendar();
+              showToast(`成功匯入 ${state.events.length} 項要項同設定！`, 'success');
+            } catch (err) {
+              showToast('匯入失敗：請確認係由本工具匯出嘅 JSON 檔案', 'error');
+            } finally {
+              e.target.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        // Download Standalone Single .html File
+        document.getElementById('btnDownloadHtml').addEventListener('click', () => {
+          const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          triggerBlobDownload(blob, 'ado_calendar_generator.html');
+          showToast('已下載完整單一 .html 檔案！', 'success');
+        });
+
+        // Export PNG
+        document.getElementById('btnExportPng').addEventListener('click', exportCalendarPng);
+
+        // Cloud Sync Modal
+        document.getElementById('btnCloudSync').addEventListener('click', () => {
+          document.getElementById('cloudTokenInput').value = state.cloud.token || '';
+          document.getElementById('cloudGistIdInput').value = state.cloud.gistId || '';
+          document.getElementById('cloudAutoSyncCheckbox').checked = Boolean(state.cloud.autoSync);
+          document.getElementById('cloudSyncLog').classList.add('hidden');
+          const modal = document.getElementById('cloudModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+
+        const closeCloud = () => {
+          const modal = document.getElementById('cloudModal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        };
+        document.getElementById('btnCloseCloudModal').addEventListener('click', closeCloud);
+        document.getElementById('cloudModal').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) closeCloud();
+        });
+
+        document.getElementById('btnCloudSaveSettings').addEventListener('click', async () => {
+          state.cloud.token = document.getElementById('cloudTokenInput').value.trim();
+          state.cloud.gistId = document.getElementById('cloudGistIdInput').value.trim();
+          state.cloud.autoSync = document.getElementById('cloudAutoSyncCheckbox').checked;
+          await saveAllState(false);
+          renderCloudBadge();
+          setCloudLog('✅ 雲端設定已儲存在本機瀏覽器。');
+        });
+
+        document.getElementById('btnCloudPush').addEventListener('click', async () => {
+          state.cloud.token = document.getElementById('cloudTokenInput').value.trim();
+          state.cloud.gistId = document.getElementById('cloudGistIdInput').value.trim();
+          state.cloud.autoSync = document.getElementById('cloudAutoSyncCheckbox').checked;
+          await saveAllState(false);
+          await pushToCloud(false);
+        });
+
+        document.getElementById('btnCloudPull').addEventListener('click', async () => {
+          state.cloud.token = document.getElementById('cloudTokenInput').value.trim();
+          state.cloud.gistId = document.getElementById('cloudGistIdInput').value.trim();
+          state.cloud.autoSync = document.getElementById('cloudAutoSyncCheckbox').checked;
+          await saveAllState(false);
+          await pullFromCloud();
+        });
+
+        // Keyboard Escape closes modals
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeEventModal();
+            closeCloud();
+            closeConfirm();
+          }
+        });
+      }
+
+      async function init() {
+        await loadAllState();
+        document.getElementById('defaultYearSelect').value = String(state.viewYear);
+        bindListeners();
+        renderThemeAndImage();
+        renderCalendar();
+        renderCloudBadge();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
