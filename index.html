@@ -6,6 +6,9 @@
   <title>Ado 藍玫瑰・要項日曆生成器</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
 
@@ -214,9 +217,13 @@
 
       <!-- Top Action Toolbar -->
       <div class="flex flex-wrap items-center gap-2">
-        <button id="btnCloudSync" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/30 bg-sky-950/60 px-3 py-2 text-xs font-medium text-sky-200 transition hover:border-sky-400/70 hover:bg-sky-900/60">
+        <button id="btnGoogleAuth" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-950/80 px-3 py-2 text-xs font-semibold text-sky-100 transition hover:border-sky-300 hover:bg-sky-900/80">
+          <span>G</span>
+          <span id="btnGoogleAuthText">Google 登入同步</span>
+        </button>
+        <button id="btnCloudSync" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-2.5 py-2 text-xs font-medium text-slate-300 transition hover:border-sky-500/50 hover:text-white" title="GitHub Gist 進階備份">
           <span>☁️</span>
-          <span>雲端同步</span>
+          <span class="hidden sm:inline">Gist 備份</span>
         </button>
         <button id="btnExportJson" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-white">
           <span>💾</span>
@@ -854,6 +861,12 @@
           badge.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span>已啟用 IndexedDB 安全儲存';
         }
 
+        if (triggerCloud && currentUser && fbDb) {
+          clearTimeout(firestoreSyncTimer);
+          firestoreSyncTimer = setTimeout(() => {
+            pushToFirestore(true);
+          }, 800);
+        }
         if (triggerCloud && state.cloud.autoSync && state.cloud.token) {
           clearTimeout(autoSyncTimer);
           autoSyncTimer = setTimeout(() => {
@@ -1382,10 +1395,10 @@
             const img = new Image();
             img.onerror = () => resolve(dataUrl); // fallback to raw dataUrl
             img.onload = () => {
-              const MAX_DIM = 1400;
+              const MAX_DIM = 1100;
               let w = img.width;
               let h = img.height;
-              if (w <= MAX_DIM && h <= MAX_DIM && dataUrl.length < 1_500_000) {
+              if (w <= MAX_DIM && h <= MAX_DIM && dataUrl.length < 480_000) {
                 resolve(dataUrl);
                 return;
               }
@@ -1401,7 +1414,7 @@
               canvas.height = h;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, w, h);
-              const compressed = canvas.toDataURL('image/jpeg', 0.86);
+              const compressed = canvas.toDataURL('image/jpeg', 0.80);
               resolve(compressed);
             };
             img.src = dataUrl;
@@ -1743,17 +1756,23 @@
         }
       }
 
-      function renderCloudBadge() {
+      function renderCloudBadge(justSynced = false) {
         const badge = document.getElementById('cloudStatusBadge');
-        if (state.cloud.token && state.cloud.gistId) {
+        const authBtnText = document.getElementById('btnGoogleAuthText');
+        if (currentUser) {
+          const shortName = currentUser.displayName || currentUser.email || 'Google 帳號';
+          if (authBtnText) authBtnText.textContent = `${shortName}（登出）`;
           badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-300';
-          badge.textContent = state.cloud.autoSync ? '☁️ 雲端自動同步已啟用' : '☁️ 雲端已連接';
-        } else if (state.cloud.token) {
-          badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300';
-          badge.textContent = '☁️ 雲端待首次上傳';
+          badge.textContent = justSynced ? '☁️ 已同步至 Google 雲端' : '☁️ Google 雲端已連接';
         } else {
-          badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-[11px] font-medium text-slate-400';
-          badge.textContent = '☁️ 雲端未連接';
+          if (authBtnText) authBtnText.textContent = 'Google 登入同步';
+          if (state.cloud.token && state.cloud.gistId) {
+            badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-300';
+            badge.textContent = state.cloud.autoSync ? '☁️ Gist 自動同步已啟用' : '☁️ Gist 已連接';
+          } else {
+            badge.className = 'inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/60 px-2 py-0.5 text-[11px] font-medium text-slate-400';
+            badge.textContent = '☁️ 雲端未登入';
+          }
         }
       }
 
@@ -1793,6 +1812,129 @@
         const modal = document.getElementById('eventModal');
         modal.classList.add('hidden');
         modal.classList.remove('flex');
+      }
+
+      // =========================================================================
+      // 7B. FIREBASE GOOGLE ONE-CLICK CLOUD SYNC (Zero-Config for All Users)
+      // =========================================================================
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyASyTfoEZ3hYeoYLtaIFfuAgSfnrYXfJWQ",
+        authDomain: "adoc-3c0f7.firebaseapp.com",
+        projectId: "adoc-3c0f7",
+        storageBucket: "adoc-3c0f7.firebasestorage.app",
+        messagingSenderId: "33299673974",
+        appId: "1:33299673974:web:4f27e327ce7d49e4a04057",
+        measurementId: "G-RDN4TG74TX"
+      };
+
+      let fbAuth = null;
+      let fbDb = null;
+      let currentUser = null;
+      let firestoreSyncTimer = null;
+
+      function initFirebase() {
+        try {
+          if (typeof window.firebase === 'undefined') return;
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          fbAuth = firebase.auth();
+          fbDb = firebase.firestore();
+
+          fbAuth.onAuthStateChanged(async (user) => {
+            currentUser = user || null;
+            renderCloudBadge();
+            if (currentUser) {
+              await syncFromFirestoreOnLogin(currentUser);
+            }
+          });
+        } catch (err) {
+          // Safe offline / sandbox fallback
+        }
+      }
+
+      async function syncFromFirestoreOnLogin(user) {
+        if (!fbDb || !user) return;
+        try {
+          const docRef = fbDb.collection('users').doc(user.uid);
+          const snap = await docRef.get();
+          if (snap.exists) {
+            const data = snap.data();
+            const hasCloudEvents = Array.isArray(data.events) && data.events.length > 0;
+            const localIsOnlyDemo = state.events.every((e) => (e.title || '').includes('（範例）'));
+            if (hasCloudEvents || localIsOnlyDemo) {
+              if (Array.isArray(data.events)) state.events = data.events;
+              if (data.settings && typeof data.settings === 'object') Object.assign(state.settings, data.settings);
+              if (data.customImageBase64 !== undefined) state.customImageBase64 = data.customImageBase64;
+              await saveAllState(false);
+              renderThemeAndImage();
+              renderCalendar();
+              showToast(`歡迎返嚟 ${user.displayName || user.email}！已自動同步雲端日曆`, 'success');
+              return;
+            }
+          }
+          // First-time Google login with existing local events -> upload local to cloud
+          await pushToFirestore(true);
+          showToast(`已登入 ${user.displayName || user.email}，本地資料已自動備份至雲端！`, 'success');
+        } catch (err) {
+          showToast('已登入 Google，但讀取雲端資料失敗，暫用本地紀錄', 'warning');
+        }
+      }
+
+      async function pushToFirestore(silent = false) {
+        if (!fbDb || !currentUser) return;
+        try {
+          const payload = {
+            events: state.events,
+            settings: state.settings,
+            customImageBase64: state.customImageBase64 || null,
+            updatedAt: new Date().toISOString()
+          };
+          // Guard against > 950KB Firestore document limit
+          const approxSize = JSON.stringify(payload).length;
+          if (approxSize > 950_000) {
+            payload.customImageBase64 = null;
+            if (!silent) showToast('圖片太大，雲端已同步文字事項（圖片保留喺本地）', 'warning');
+          }
+          await fbDb.collection('users').doc(currentUser.uid).set(payload, { merge: true });
+          renderCloudBadge(true);
+        } catch (err) {
+          if (!silent) showToast('Google 雲端同步失敗，本地資料依然安全', 'warning');
+        }
+      }
+
+      async function handleGoogleAuthClick() {
+        if (!fbAuth) {
+          showToast('目前無法連接 Google 登入服務，請檢查網絡', 'error');
+          return;
+        }
+        if (currentUser) {
+          openConfirm(
+            '登出 Google 帳號？',
+            `目前已登入：${currentUser.displayName || currentUser.email}。登出後本地紀錄會保留，你隨時可以再登入同步。`,
+            async () => {
+              await fbAuth.signOut();
+              renderCloudBadge();
+              showToast('已登出 Google 帳號', 'info');
+            }
+          );
+          return;
+        }
+        try {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          await fbAuth.signInWithPopup(provider);
+        } catch (err) {
+          if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+            try {
+              const provider = new firebase.auth.GoogleAuthProvider();
+              await fbAuth.signInWithRedirect(provider);
+            } catch (e2) {
+              showToast('Google 登入失敗：' + (e2.message || '請重試'), 'error');
+            }
+          } else if (err && err.code !== 'auth/popup-closed-by-user') {
+            showToast('Google 登入失敗：' + (err.message || '請確認已將網址加入 Firebase 授權網域'), 'error');
+          }
+        }
       }
 
       // =========================================================================
@@ -2406,6 +2548,9 @@ ${state.viewMonth + 1}月22日 聖誕聚會
         // Export PNG
         document.getElementById('btnExportPng').addEventListener('click', exportCalendarPng);
 
+        // Google Auth Sync Button
+        document.getElementById('btnGoogleAuth').addEventListener('click', handleGoogleAuthClick);
+
         // Cloud Sync Modal
         document.getElementById('btnCloudSync').addEventListener('click', () => {
           document.getElementById('cloudTokenInput').value = state.cloud.token || '';
@@ -2469,6 +2614,7 @@ ${state.viewMonth + 1}月22日 聖誕聚會
         renderThemeAndImage();
         renderCalendar();
         renderCloudBadge();
+        initFirebase();
       }
 
       init();
